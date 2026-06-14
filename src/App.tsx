@@ -32,27 +32,24 @@ function HashScroll() {
   useEffect(() => {
     if (!location.hash) return;
     const id = decodeURIComponent(location.hash.slice(1));
-    const scrollToEl = (smooth = true) => {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
-      return !!el;
-    };
-    let tries = 0;
-    // 內容/動畫可能還沒渲染，輪詢直到找到目標元素並捲過去
+    // 穩健的即時校正迴圈：每次對齊目標區塊，並追蹤它在文件中的絕對位置；
+    // 一旦位置連續數次不再變動（圖片/字體已載入、版面穩定）就停止。
+    // 用即時(auto)捲動，避免多個 smooth 捲動互相取消，也能壓過載入時的捲動還原。
+    let lastTop = -1;
+    let stable = 0;
+    let ticks = 0;
     const timer = setInterval(() => {
-      if (scrollToEl() || ++tries > 25) clearInterval(timer);
-    }, 100);
-    // 圖片/字體晚載入會造成版面位移 → 全部載完與延遲後再校正幾次，確保精準貼齊
-    const onLoad = () => scrollToEl();
-    window.addEventListener('load', onLoad);
-    const t1 = setTimeout(() => scrollToEl(), 700);
-    const t2 = setTimeout(() => scrollToEl(), 1600);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('load', onLoad);
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
+      ticks++;
+      const el = document.getElementById(id);
+      if (el) {
+        const absTop = Math.round(el.getBoundingClientRect().top + window.scrollY);
+        el.scrollIntoView({ behavior: 'auto', block: 'start' }); // 尊重 section 的 scroll-mt
+        if (absTop === lastTop) stable++;
+        else { stable = 0; lastTop = absTop; }
+      }
+      if (stable >= 3 || ticks > 30) clearInterval(timer); // 穩定 ~360ms 或最多 ~3.6s
+    }, 120);
+    return () => clearInterval(timer);
   }, [location.pathname, location.hash, location.key]);
   return null;
 }
