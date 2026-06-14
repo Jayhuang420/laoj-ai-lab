@@ -25,11 +25,35 @@ function PageTracker() {
   return null;
 }
 
+/* 帶 #錨點 的連結（如 /#lead-magnet）自動平滑捲到該區塊。
+   SPA 預設不會處理 hash 捲動，跨頁或同頁進來都靠這裡。 */
+function HashScroll() {
+  const location = useLocation();
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = decodeURIComponent(location.hash.slice(1));
+    let tries = 0;
+    // 內容/動畫可能還沒渲染，輪詢幾次直到找到目標元素
+    const timer = setInterval(() => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        clearInterval(timer);
+      } else if (++tries > 20) {
+        clearInterval(timer);
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [location.pathname, location.hash, location.key]);
+  return null;
+}
+
 export default function App() {
   return (
     <ToastProvider>
       <BrowserRouter>
         <PageTracker />
+        <HashScroll />
         <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />

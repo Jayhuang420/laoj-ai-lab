@@ -612,7 +612,7 @@ export default function Home() {
       {/* 電子書 Banner「用 AI 打造你的第一個被動收入」已移除 */}
 
       {/* ── Lead Magnet ───────────────────────────────────────────────────────── */}
-      <section id="lead-magnet" aria-label="免費下載 AI 變現全景地圖" className="py-6 px-6 max-w-6xl mx-auto">
+      <section id="lead-magnet" aria-label="免費下載 AI 變現全景地圖" className="scroll-mt-24 py-6 px-6 max-w-6xl mx-auto">
         <motion.div {...fadeInUp}
           className="bg-gradient-to-br from-slate-900 to-[#6D28D9] rounded-[2rem] p-10 md:p-14 flex flex-col md:flex-row items-center justify-between gap-10 relative overflow-hidden">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px]" />
