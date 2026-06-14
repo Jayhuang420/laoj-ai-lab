@@ -4,6 +4,8 @@ const NOTION_TOKEN = process.env.NOTION_TOKEN;
 const NOTION_DB_ID = process.env.NOTION_DB_ID;
 // 「課程銷售名單」大類下的「免費領取名單」DB（與諮詢 DB 同一個 Notion 整合）
 const NOTION_SUBSCRIBERS_DB_ID = process.env.NOTION_SUBSCRIBERS_DB_ID || '3725ba27-e0b3-813c-a494-faee5d83b86f';
+// 「📞 通話預約」DB（官網預約頁寫入）
+const NOTION_BOOKING_DB_ID = process.env.NOTION_BOOKING_DB || '37f5ba27-e0b3-81c6-9e03-f71fb16327de';
 
 let notion: Client | null = null;
 
@@ -111,6 +113,30 @@ export async function createNotionSubscriber(opts: { email?: string; name?: stri
     return response.id;
   } catch (err: any) {
     console.error('[notion] 名單寫入失敗:', err.message);
+    return null;
+  }
+}
+
+/** 將通話預約寫入「📞 通話預約」DB */
+export async function createNotionBooking(opts: { name: string; email: string; slotISO: string; topic?: string }): Promise<string | null> {
+  if (!notion) return null;
+  try {
+    const { name, email, slotISO, topic } = opts;
+    const response = await notion.pages.create({
+      parent: { database_id: NOTION_BOOKING_DB_ID },
+      properties: {
+        '姓名': { title: [{ text: { content: (name || '訪客').slice(0, 80) } }] },
+        'Email': { email },
+        '預約時段': { date: { start: slotISO } },
+        '主題': { rich_text: [{ text: { content: (topic || '').slice(0, 2000) } }] },
+        '狀態': { select: { name: '待進行' } },
+        '來源': { select: { name: '官網預約' } },
+      },
+    });
+    console.log(`[notion] 已建立預約頁面: ${response.id}`);
+    return response.id;
+  } catch (err: any) {
+    console.error('[notion] 預約寫入失敗:', err.message);
     return null;
   }
 }

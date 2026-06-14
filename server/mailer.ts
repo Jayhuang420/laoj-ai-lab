@@ -565,3 +565,72 @@ export async function sendEbookEmail(to: string, name?: string): Promise<void> {
 
   console.log(`[mailer] 電子書已寄送至 ${to}`);
 }
+
+/** 寄出通話預約確認信（含 .ics 日曆邀請）給預約者，並通知老J */
+export async function sendBookingEmails(opts: {
+  name: string;
+  email: string;
+  slotLabel: string;
+  topic: string;
+  icsContent: string;
+}): Promise<void> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS || process.env.SMTP_USER === 'your@gmail.com') {
+    console.warn('[mailer] SMTP 未設定，略過預約信');
+    return;
+  }
+  const { name, email, slotLabel, topic, icsContent } = opts;
+  const fromName = process.env.SMTP_FROM_NAME || '老 J AI 實驗室';
+  const from = `"${fromName}" <${process.env.SMTP_USER}>`;
+  const admin = process.env.ADMIN_EMAIL || process.env.SMTP_USER!;
+  const ical = { method: 'REQUEST', content: icsContent, filename: 'invite.ics' };
+
+  const greet = (name && name.trim()) ? name.trim() : '';
+  const leadHtml = `<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="color-scheme" content="light"/><meta name="supported-color-schemes" content="light"/><style>:root{color-scheme:only light;}</style></head>
+<body style="margin:0;background:#f0f4f8;font-family:'Helvetica Neue',Arial,'PingFang TC','Microsoft JhengHei',sans-serif;color:#1a1a1a;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f4f8;padding:32px 0;"><tr><td align="center">
+    <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 40px rgba(0,0,0,.08);">
+      <tr><td style="background:linear-gradient(135deg,#160F33,#6D28D9);padding:34px 40px;text-align:center;">
+        <div style="color:#F0ABFC;font-size:12px;font-weight:700;letter-spacing:2px;">老 J AI 實驗室 · 諮詢通話</div>
+        <h1 style="color:#fff;font-size:23px;margin:10px 0 0;line-height:1.4;">預約成功 ✅</h1>
+      </td></tr>
+      <tr><td style="padding:32px 40px;">
+        <p style="font-size:15px;line-height:1.9;color:#374151;margin:0 0 18px;">嗨${greet}，你的諮詢通話已預約成功，期待跟你聊聊！</p>
+        <table width="100%" cellpadding="0" cellspacing="0" style="background:#FAF7FF;border:1px solid #EDE6FB;border-radius:12px;margin-bottom:18px;"><tr><td style="padding:20px 22px;">
+          <div style="font-size:13px;color:#6D28D9;font-weight:700;margin-bottom:6px;">📅 時段（台灣時間）</div>
+          <div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:14px;">${slotLabel}</div>
+          ${topic ? `<div style="font-size:13px;color:#6D28D9;font-weight:700;margin-bottom:6px;">💬 你想聊的</div><div style="font-size:14px;color:#374151;line-height:1.7;">${topic}</div>` : ''}
+        </td></tr></table>
+        <p style="font-size:14px;line-height:1.9;color:#374151;margin:0 0 6px;">我已附上日曆邀請，點一下就能加入你的 Google 日曆。<b>通話前我會把會議連結傳到這個信箱</b>，到時點連結加入即可。</p>
+        <p style="font-size:13px;color:#6b7280;line-height:1.8;margin:16px 0 0;">如需改期或取消，直接回信告訴我就行。</p>
+      </td></tr>
+      <tr><td style="background:#0f0a1f;padding:22px 40px;text-align:center;">
+        <div style="color:#9ca3af;font-size:12px;">老 J AI 實驗室 · <a href="https://www.oldjailab.com" style="color:#C4B5FD;text-decoration:none;">oldjailab.com</a></div>
+      </td></tr>
+    </table>
+  </td></tr></table>
+</body></html>`;
+
+  await transporter.sendMail({
+    from, to: email,
+    subject: `預約成功｜${slotLabel} 與老J 諮詢通話`,
+    html: leadHtml,
+    icalEvent: ical,
+  });
+
+  await transporter.sendMail({
+    from, to: admin,
+    subject: `📞 新預約：${name}（${slotLabel}）`,
+    html: `<div style="font-family:Arial,'Microsoft JhengHei',sans-serif;font-size:14px;color:#1a1a1a">
+      <p>有人在官網預約了諮詢通話：</p>
+      <ul style="line-height:1.9">
+        <li><b>時段：</b>${slotLabel}（台灣時間）</li>
+        <li><b>稱呼：</b>${name}</li>
+        <li><b>Email：</b>${email}</li>
+        <li><b>主題：</b>${topic || '(未填)'}</li>
+      </ul>
+      <p style="color:#6b7280">已附日曆邀請；記得通話前把會議連結寄給對方。</p></div>`,
+    icalEvent: ical,
+  });
+
+  console.log(`[mailer] 預約確認信已寄送：${email} / ${slotLabel}`);
+}

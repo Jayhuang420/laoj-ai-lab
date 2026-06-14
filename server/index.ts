@@ -6,9 +6,10 @@ import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import db from './db.js';
-import { sendEbookEmail, sendInquiryConfirmation, sendAdminNotification, sendNewPostNotification } from './mailer.js';
-import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionSubscriber, markNotionUnsubscribed } from './notion.js';
-import { notifyDiscordLead } from './discord.js';
+import { sendEbookEmail, sendInquiryConfirmation, sendAdminNotification, sendNewPostNotification, sendBookingEmails } from './mailer.js';
+import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionSubscriber, markNotionUnsubscribed, createNotionBooking } from './notion.js';
+import { notifyDiscordLead, notifyDiscordBooking } from './discord.js';
+import { generateSlots, isValidSlot, slotLabel, buildICS } from './booking.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -58,6 +59,18 @@ const stmtGetSession = db.prepare('SELECT * FROM sessions WHERE token = ?');
 const stmtInsertSession = db.prepare('INSERT INTO sessions (token, username, created_at) VALUES (?, ?, ?)');
 const stmtDeleteSession = db.prepare('DELETE FROM sessions WHERE token = ?');
 const stmtCleanExpired = db.prepare('DELETE FROM sessions WHERE created_at < ?');
+
+// ─── Bookings (通話預約) ──────────────────────────────────────────────────────
+db.exec(`CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slot_iso TEXT NOT NULL UNIQUE,
+  name TEXT,
+  email TEXT,
+  topic TEXT,
+  created_at TEXT
+)`);
+const stmtBookedSlots = db.prepare('SELECT slot_iso FROM bookings');
+const stmtInsertBooking = db.prepare('INSERT INTO bookings (slot_iso, name, email, topic, created_at) VALUES (?, ?, ?, ?, ?)');
 
 // Clean expired sessions on startup
 stmtCleanExpired.run(Date.now() - SESSION_TTL);
@@ -181,6 +194,56 @@ app.post('/api/subscribe', (req, res) => {
       res.status(500).json({ error: '伺服器錯誤，請稍後再試。' });
     }
   }
+});
+
+// ─── 通話預約 ────────────────────────────────────────────────────────────────
+// 預約頁（獨立 HTML，由後端直接提供）
+app.get('/booking', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'booking.html'));
+});
+
+// 可預約時段（依日期分組，已排除被約走與過早的時段）
+app.get('/api/booking/slots', (_req, res) => {
+  const booked = new Set<string>((stmtBookedSlots.all() as Array<{ slot_iso: string }>).map((r) => r.slot_iso));
+  const slots = generateSlots(Date.now(), booked);
+  const byDate = new Map<string, { date: string; label: string; weekday: string; slots: Array<{ iso: string; time: string }> }>();
+  for (const s of slots) {
+    if (!byDate.has(s.date)) {
+      const [, mo, d] = s.date.split('-');
+      byDate.set(s.date, { date: s.date, label: `${+mo}/${+d}`, weekday: s.weekday, slots: [] });
+    }
+    byDate.get(s.date)!.slots.push({ iso: s.iso, time: s.time });
+  }
+  res.json({ days: Array.from(byDate.values()) });
+});
+
+// 送出預約
+app.post('/api/booking', async (req, res) => {
+  const { name, email, slot, topic } = req.body ?? {};
+  const trimmedName = String(name || '').trim().slice(0, 80);
+  const rawEmail = String(email || '').trim().toLowerCase();
+  const slotISO = String(slot || '').trim();
+  const trimmedTopic = String(topic || '').trim().slice(0, 1000);
+  if (!trimmedName) { res.status(400).json({ error: '請填寫你的稱呼。' }); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) { res.status(400).json({ error: '請輸入有效的 Email。' }); return; }
+  if (!isValidSlot(slotISO, Date.now())) { res.status(400).json({ error: '時段無效或已過期，請重新選擇。' }); return; }
+  // 寫入（slot_iso UNIQUE 防止同一時段被重複預約）
+  try {
+    stmtInsertBooking.run(slotISO, trimmedName, rawEmail, trimmedTopic, new Date().toISOString());
+  } catch (e: any) {
+    if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      res.status(409).json({ error: '這個時段剛被約走了，請重新選一個。' }); return;
+    }
+    console.error('[booking]', e.message);
+    res.status(500).json({ error: '伺服器錯誤，請稍後再試。' }); return;
+  }
+  const label = slotLabel(slotISO);
+  res.json({ success: true, slotLabel: label, message: `預約成功！${label}（台灣時間）線上見，確認信已寄到你的信箱。` });
+  // 副作用：Notion + Discord + 寄日曆邀請信（皆 fire-and-forget，不阻塞回應）
+  const ics = buildICS({ iso: slotISO, name: trimmedName, email: rawEmail, topic: trimmedTopic, nowMs: Date.now() });
+  createNotionBooking({ name: trimmedName, email: rawEmail, slotISO, topic: trimmedTopic }).catch((e: Error) => console.error('[notion booking]', e.message));
+  notifyDiscordBooking({ name: trimmedName, email: rawEmail, slotLabel: label, topic: trimmedTopic }).catch((e: Error) => console.error('[discord booking]', e.message));
+  sendBookingEmails({ name: trimmedName, email: rawEmail, slotLabel: label, topic: trimmedTopic, icsContent: ics }).catch((e: Error) => console.error('[booking mail]', e.message));
 });
 
 // ─── 取消訂閱 ────────────────────────────────────────────────────────────────

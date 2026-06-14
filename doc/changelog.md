@@ -1,5 +1,11 @@
 # 變更紀錄
 
+## [Unreleased] — 官網自建預約系統
+- 新增 `/booking` 預約頁（後端直接提供 `server/booking.html`）：訪客選台灣時段（週一～五 14:00–21:00、30 分鐘一場、未來 14 天）→ 填稱呼/Email/主題 → 送出。
+- `GET /api/booking/slots` 產生可預約時段（已排除被約走與過早的時段，台灣時區運算，不依賴伺服器本地 TZ）；`POST /api/booking` 寫入 SQLite `bookings`（slot_iso UNIQUE 防重複）。
+- 送出後：寫入 Notion「📞 通話預約」DB ＋ Discord 通知 ＋ 寄 `.ics` 日曆邀請信給雙方（Gmail 可直接加入 Google 日曆，零 Google Cloud 設定）。
+- 新檔：`server/booking.ts`（時段/ICS）、`server/booking.html`（預約頁）。
+
 ## [Unreleased] — Discord 名單通知
 - 有人領取免費指南／訂閱（`/api/subscribe`）時，除寫入 Notion 名單外，同步發 Discord webhook 通知（新檔 `server/discord.ts`，env `DISCORD_WEBHOOK_URL`）。
 - 注意：Discord 走 Cloudflare 會擋預設程式 UA 回 403，通知請求帶正常 User-Agent；未設環境變數時靜默略過、不影響主流程。

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>預約諮詢通話｜老 J AI 實驗室</title>
+  <style>
+    :root {
+      --p600: #6D28D9; --p500: #7C3AED; --p400: #A78BFA;
+      --grad: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+      --ink: #0f172a; --muted: #64748b; --line: #e5e7eb; --bg: #f0f4f8;
+      --ok: #16a34a; --err: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink);
+      font-family: 'Helvetica Neue', Arial, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      padding: 28px 14px 60px; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .head { text-align: center; margin-bottom: 22px; }
+    .badge { color: var(--p600); font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+    .head h1 { font-size: 1.6rem; margin: 8px 0 6px; }
+    .head p { color: var(--muted); font-size: .95rem; margin: 0; line-height: 1.7; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 18px;
+      padding: 22px; box-shadow: 0 4px 30px rgba(0,0,0,.05); margin-bottom: 16px; }
+    .step-label { font-size: .8rem; font-weight: 700; color: var(--p600); letter-spacing: .04em;
+      text-transform: uppercase; margin-bottom: 14px; }
+    /* days */
+    .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+    .day { flex: 0 0 auto; min-width: 64px; text-align: center; border: 1.5px solid var(--line);
+      border-radius: 12px; padding: 10px 6px; cursor: pointer; background: #fff; transition: .15s; }
+    .day:hover { border-color: var(--p400); }
+    .day.active { border-color: var(--p500); background: #faf5ff; }
+    .day .wd { font-size: .72rem; color: var(--muted); }
+    .day .dt { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+    /* times */
+    .times { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin-top: 16px; }
+    .slot { border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 4px; text-align: center;
+      cursor: pointer; font-size: .95rem; font-weight: 600; background: #fff; transition: .15s; }
+    .slot:hover { border-color: var(--p400); }
+    .slot.active { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 4px 14px rgba(124,58,237,.35); }
+    /* form */
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
+    .field input, .field textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
+      padding: 12px 14px; font-size: .95rem; font-family: inherit; outline: none; transition: .15s; }
+    .field input:focus, .field textarea:focus { border-color: var(--p500); box-shadow: 0 0 0 3px rgba(124,58,237,.15); }
+    .field textarea { resize: vertical; min-height: 72px; }
+    .picked { background: #faf5ff; border: 1px solid #ede9fe; border-radius: 10px; padding: 12px 14px;
+      font-size: .92rem; margin-bottom: 16px; color: var(--p600); font-weight: 600; }
+    .btn { width: 100%; border: none; border-radius: 100px; padding: 15px; font-size: 1rem; font-weight: 700;
+      color: #fff; background: var(--grad); cursor: pointer; box-shadow: 0 6px 18px rgba(124,58,237,.3); }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .msg { font-size: .85rem; margin-top: 10px; }
+    .msg.err { color: var(--err); }
+    .hint { color: var(--muted); font-size: .8rem; margin-top: 10px; line-height: 1.7; }
+    .center { text-align: center; color: var(--muted); padding: 18px; }
+    /* success */
+    .success { text-align: center; padding: 14px; }
+    .success .ic { font-size: 52px; }
+    .success h2 { margin: 8px 0 6px; }
+    .success p { color: var(--muted); line-height: 1.8; font-size: .95rem; }
+    .hidden { display: none; }
+    a { color: var(--p600); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div class="badge">老 J AI 實驗室</div>
+      <h1>預約一場諮詢通話</h1>
+      <p>選一個方便的時段，我們線上聊 15–20 分鐘，看你的狀況直接給方向。<br>（時間為台灣時間，週一～五下午）</p>
+    </div>
+
+    <!-- 預約區 -->
+    <div id="bookingArea">
+      <div class="card">
+        <div class="step-label">① 選擇日期與時段</div>
+        <div id="days" class="days"><div class="center">載入可預約時段中…</div></div>
+        <div id="times" class="times"></div>
+        <div id="noslot" class="center hidden">目前這天沒有可預約時段，換一天試試。</div>
+      </div>
+
+      <div id="formCard" class="card hidden">
+        <div class="step-label">② 填一下資料就完成</div>
+        <div class="picked" id="picked"></div>
+        <form id="bookingForm" novalidate>
+          <div class="field">
+            <label for="bName">你的稱呼 *</label>
+            <input type="text" id="bName" autocomplete="name" placeholder="怎麼稱呼你" required />
+          </div>
+          <div class="field">
+            <label for="bEmail">Email *</label>
+            <input type="email" id="bEmail" autocomplete="email" placeholder="確認信與日曆邀請會寄到這" required />
+          </div>
+          <div class="field">
+            <label for="bTopic">想聊什麼（選填）</label>
+            <textarea id="bTopic" placeholder="例如：想做不露臉音樂頻道、虛擬歌手 IP 合作、頻道變現…"></textarea>
+          </div>
+          <button type="submit" class="btn" id="submitBtn">確認預約</button>
+          <div class="msg err hidden" id="formErr"></div>
+          <div class="hint">送出後你會收到確認信＋日曆邀請。通話前我會把會議連結傳到你的信箱。</div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 成功 -->
+    <div id="successCard" class="card hidden">
+      <div class="success">
+        <div class="ic">✅</div>
+        <h2>預約成功！</h2>
+        <p id="successMsg"></p>
+        <p style="margin-top:14px"><a href="https://www.oldjailab.com">回到老 J AI 實驗室 →</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const daysEl = document.getElementById('days');
+    const timesEl = document.getElementById('times');
+    const noslotEl = document.getElementById('noslot');
+    const formCard = document.getElementById('formCard');
+    const pickedEl = document.getElementById('picked');
+    const bookingArea = document.getElementById('bookingArea');
+    const successCard = document.getElementById('successCard');
+    const successMsg = document.getElementById('successMsg');
+    const form = document.getElementById('bookingForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const formErr = document.getElementById('formErr');
+
+    let DAYS = [];
+    let activeDate = null;
+    let selectedSlot = null;
+
+    function renderDays() {
+      if (!DAYS.length) { daysEl.innerHTML = '<div class="center">近期暫無可預約時段，請稍後再試或直接來信 jshao0420@gmail.com</div>'; return; }
+      daysEl.innerHTML = '';
+      DAYS.forEach((d, i) => {
+        const el = document.createElement('div');
+        el.className = 'day' + (i === 0 ? ' active' : '');
+        el.innerHTML = `<div class="wd">週${d.weekday}</div><div class="dt">${d.label}</div>`;
+        el.onclick = () => { activeDate = d.date; document.querySelectorAll('.day').forEach(x => x.classList.remove('active')); el.classList.add('active'); renderTimes(); };
+        daysEl.appendChild(el);
+      });
+      activeDate = DAYS[0].date;
+      renderTimes();
+    }
+
+    function renderTimes() {
+      const day = DAYS.find(d => d.date === activeDate);
+      timesEl.innerHTML = '';
+      if (!day || !day.slots.length) { noslotEl.classList.remove('hidden'); return; }
+      noslotEl.classList.add('hidden');
+      day.slots.forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'slot' + (selectedSlot === s.iso ? ' active' : '');
+        el.textContent = s.time;
+        el.onclick = () => { selectedSlot = s.iso; renderTimes(); pickSlot(day, s); };
+        timesEl.appendChild(el);
+      });
+    }
+
+    function pickSlot(day, s) {
+      pickedEl.textContent = `📅 已選：${day.label}（週${day.weekday}）${s.time}（台灣時間）`;
+      formCard.classList.remove('hidden');
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function loadSlots() {
+      try {
+        const r = await fetch('/api/booking/slots');
+        const data = await r.json();
+        DAYS = data.days || [];
+        renderDays();
+      } catch (e) {
+        daysEl.innerHTML = '<div class="center">時段載入失敗，請重新整理。</div>';
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formErr.classList.add('hidden');
+      const name = document.getElementById('bName').value.trim();
+      const email = document.getElementById('bEmail').value.trim();
+      const topic = document.getElementById('bTopic').value.trim();
+      if (!selectedSlot) { formErr.textContent = '請先選一個時段。'; formErr.classList.remove('hidden'); return; }
+      if (!name) { formErr.textContent = '請填寫你的稱呼。'; formErr.classList.remove('hidden'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { formErr.textContent = '請輸入有效的 Email。'; formErr.classList.remove('hidden'); return; }
+      submitBtn.disabled = true; submitBtn.textContent = '預約中…';
+      try {
+        const r = await fetch('/api/booking', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, slot: selectedSlot, topic }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok && data.success) {
+          bookingArea.classList.add('hidden');
+          successCard.classList.remove('hidden');
+          successMsg.textContent = data.message || '我們線上見！';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          formErr.textContent = data.error || '預約失敗，請稍後再試。';
+          formErr.classList.remove('hidden');
+          if (r.status === 409) loadSlots(); // 時段被約走 → 重新載入
+        }
+      } catch (e) {
+        formErr.textContent = '網路錯誤，請稍後再試。';
+        formErr.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false; submitBtn.textContent = '確認預約';
+      }
+    });
+
+    loadSlots();
+  </script>
+</body>
+</html>
