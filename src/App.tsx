@@ -32,18 +32,27 @@ function HashScroll() {
   useEffect(() => {
     if (!location.hash) return;
     const id = decodeURIComponent(location.hash.slice(1));
-    let tries = 0;
-    // 內容/動畫可能還沒渲染，輪詢幾次直到找到目標元素
-    const timer = setInterval(() => {
+    const scrollToEl = (smooth = true) => {
       const el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        clearInterval(timer);
-      } else if (++tries > 20) {
-        clearInterval(timer);
-      }
+      if (el) el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+      return !!el;
+    };
+    let tries = 0;
+    // 內容/動畫可能還沒渲染，輪詢直到找到目標元素並捲過去
+    const timer = setInterval(() => {
+      if (scrollToEl() || ++tries > 25) clearInterval(timer);
     }, 100);
-    return () => clearInterval(timer);
+    // 圖片/字體晚載入會造成版面位移 → 全部載完與延遲後再校正幾次，確保精準貼齊
+    const onLoad = () => scrollToEl();
+    window.addEventListener('load', onLoad);
+    const t1 = setTimeout(() => scrollToEl(), 700);
+    const t2 = setTimeout(() => scrollToEl(), 1600);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('load', onLoad);
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, [location.pathname, location.hash, location.key]);
   return null;
 }
