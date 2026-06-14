@@ -6,6 +6,15 @@ import { Menu, X, ChevronUp } from 'lucide-react';
 interface FooterLink { label: string; url: string }
 interface FooterData { brandName: string; copyright: string; links: FooterLink[] }
 
+/** 防呆：把「看起來像 email 卻沒加 mailto:」的網址自動補上 mailto:，
+ *  避免後台填成裸 email 時被當成站內路由而出現 404。 */
+function normalizeFooterUrl(url: string): string {
+  const u = (url || '').trim();
+  if (!u) return '#';
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)) return `mailto:${u}`;
+  return u;
+}
+
 const FOOTER_DEFAULTS: FooterData = {
   brandName: '老 J AI 實驗室',
   copyright: '© {year} Old J AI Lab. All rights reserved.',
@@ -176,14 +185,16 @@ export default function Layout() {
         </p>
         <nav aria-label="社群連結" className="flex gap-6 text-sm font-medium text-gray-600">
           {footer.links.map((link, i) => {
-            const isInternal = link.url.startsWith('/');
+            const href = normalizeFooterUrl(link.url);
+            const isInternal = href.startsWith('/');
+            const isExternal = /^https?:\/\//.test(href);
             return isInternal ? (
-              <Link key={i} to={link.url} className="hover:text-[#1A1A1A] transition-colors">
+              <Link key={i} to={href} className="hover:text-[#1A1A1A] transition-colors">
                 {link.label}
               </Link>
             ) : (
-              <a key={i} href={link.url} target="_blank" rel="noopener noreferrer"
-                aria-label={`${link.label}（在新視窗開啟）`}
+              <a key={i} href={href}
+                {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${link.label}（在新視窗開啟）` } : {})}
                 className="hover:text-[#1A1A1A] transition-colors">
                 {link.label}
               </a>
