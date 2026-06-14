@@ -5,6 +5,8 @@
 - `GET /api/booking/slots` 產生可預約時段（已排除被約走與過早的時段，台灣時區運算，不依賴伺服器本地 TZ）；`POST /api/booking` 寫入 SQLite `bookings`（slot_iso UNIQUE 防重複）。
 - 送出後：寫入 Notion「📞 通話預約」DB ＋ Discord 通知 ＋ 寄 `.ics` 日曆邀請信給雙方（Gmail 可直接加入 Google 日曆，零 Google Cloud 設定）。
 - 新檔：`server/booking.ts`（時段/ICS）、`server/booking.html`（預約頁）。
+- 預約頁加「需求分流」第一步篩選預算：「預算有限/自學」→ 導去免費指南＋$490 自學版（不占通話時段）；「課程/顧問」「IP/品牌合作」→ 才開放挑時段；分類會標進 Notion/Discord/信的主題。
+- 合作洽談頁（`/contact`）表單上方加「📞 預約諮詢通話」按鈕，連到 `/booking`。
 
 ## [Unreleased] — Discord 名單通知
 - 有人領取免費指南／訂閱（`/api/subscribe`）時，除寫入 Notion 名單外，同步發 Discord webhook 通知（新檔 `server/discord.ts`，env `DISCORD_WEBHOOK_URL`）。

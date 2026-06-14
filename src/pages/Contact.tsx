@@ -111,6 +111,27 @@ export default function Contact() {
         </motion.div>
       </section>
 
+      {/* ── 直接預約通話 CTA ──────────────────────────────────────────── */}
+      <section className="px-6 max-w-3xl mx-auto mb-8">
+        <motion.div
+          {...fadeInUp}
+          className="rounded-2xl border border-violet-100 bg-violet-50 p-5 md:p-6 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left"
+        >
+          <div className="flex-1">
+            <div className="font-bold text-slate-900 mb-1">想直接約時間聊？</div>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              填表單是 1-2 個工作天回覆；如果想更快，直接挑一個時段和老 J 線上聊 15–20 分鐘。
+            </p>
+          </div>
+          <a
+            href="/booking"
+            className="inline-flex items-center gap-2 bg-[#6D28D9] text-white px-6 py-3 rounded-full text-sm font-semibold hover:bg-[#5b21b6] transition-colors whitespace-nowrap"
+          >
+            📞 預約諮詢通話
+          </a>
+        </motion.div>
+      </section>
+
       {/* ── Form ──────────────────────────────────────────────────────── */}
       <section className="pb-24 px-6 max-w-3xl mx-auto">
         {submitted ? (

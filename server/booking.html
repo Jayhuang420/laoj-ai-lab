@@ -62,6 +62,19 @@
     .success p { color: var(--muted); line-height: 1.8; font-size: .95rem; }
     .hidden { display: none; }
     a { color: var(--p600); }
+    /* 需求分流 */
+    .qopts { display: grid; gap: 10px; }
+    .qopt { text-align: left; border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 18px;
+      background: #fff; cursor: pointer; transition: .15s; font-family: inherit; }
+    .qopt:hover { border-color: var(--p400); background: #faf5ff; transform: translateY(-1px); }
+    .qopt .qt { font-size: 1rem; font-weight: 700; color: var(--ink); }
+    .qopt .qd { font-size: .85rem; color: var(--muted); margin-top: 3px; }
+    .ss { text-align: center; padding: 8px 4px; }
+    .ss .ic { font-size: 46px; }
+    .ss h2 { margin: 8px 0 8px; }
+    .ss p { color: var(--muted); line-height: 1.85; font-size: .95rem; margin: 0 auto 18px; max-width: 460px; }
+    .ss .btn { margin-bottom: 10px; text-decoration: none; display: block; }
+    .btn.ghost { background: #fff; color: var(--p600); border: 1.5px solid var(--p400); box-shadow: none; }
   </style>
 </head>
 <body>
@@ -72,10 +85,41 @@
       <p>選一個方便的時段，我們線上聊 15–20 分鐘，看你的狀況直接給方向。<br>（時間為台灣時間，週一～五下午）</p>
     </div>
 
-    <!-- 預約區 -->
-    <div id="bookingArea">
+    <!-- ① 需求分流（篩選預算）-->
+    <div id="qualifyCard" class="card">
+      <div class="step-label">① 先確認你的需求</div>
+      <div class="qopts">
+        <button type="button" class="qopt" data-intent="self">
+          <div class="qt">我想先自己學、預算有限</div>
+          <div class="qd">給你最省的起點，這條路不用先約通話</div>
+        </button>
+        <button type="button" class="qopt" data-intent="course">
+          <div class="qt">想要有人帶我做（課程／1 對 1 顧問）</div>
+          <div class="qd">約老 J 線上聊你的狀況與規劃</div>
+        </button>
+        <button type="button" class="qopt" data-intent="ip">
+          <div class="qt">虛擬歌手 IP／品牌合作</div>
+          <div class="qd">商務洽談，約一場通話談細節</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 自助路線（預算有限 → 不占通話時段，導去自助變現）-->
+    <div id="selfServeCard" class="card hidden">
+      <div class="ss">
+        <div class="ic">🎁</div>
+        <h2>最適合你的起點</h2>
+        <p>想自己先試、預算有限——最快又最省的方式，是先免費拿指南、再用 $490 自學版照著做。等你跑出成績、想更深入再來約通話也不遲。</p>
+        <a class="btn" href="https://www.oldjailab.com/">📘 免費領取《不露臉 AI 音樂變現指南》</a>
+        <a class="btn ghost" href="https://ebook.oldjailab.com/">💎 看 $490 自學版電子書</a>
+        <button type="button" id="backToQualify" style="margin-top:12px;background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-family:inherit;font-size:.85rem;">← 其實我想約通話</button>
+      </div>
+    </div>
+
+    <!-- ② 預約區（合格需求才顯示）-->
+    <div id="bookingArea" class="hidden">
       <div class="card">
-        <div class="step-label">① 選擇日期與時段</div>
+        <div class="step-label">② 選擇日期與時段</div>
         <div id="days" class="days"><div class="center">載入可預約時段中…</div></div>
         <div id="times" class="times"></div>
         <div id="noslot" class="center hidden">目前這天沒有可預約時段，換一天試試。</div>
@@ -131,6 +175,29 @@
     let DAYS = [];
     let activeDate = null;
     let selectedSlot = null;
+    let chosenIntent = '';
+
+    // ── 需求分流：預算有限 → 導自助；課程/IP → 開放預約 ──
+    const qualifyCard = document.getElementById('qualifyCard');
+    const selfServeCard = document.getElementById('selfServeCard');
+    document.querySelectorAll('.qopt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const intent = btn.getAttribute('data-intent');
+        qualifyCard.classList.add('hidden');
+        if (intent === 'self') {
+          selfServeCard.classList.remove('hidden');
+        } else {
+          chosenIntent = intent;
+          bookingArea.classList.remove('hidden');
+          loadSlots();
+          bookingArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+    document.getElementById('backToQualify').addEventListener('click', () => {
+      selfServeCard.classList.add('hidden');
+      qualifyCard.classList.remove('hidden');
+    });
 
     function renderDays() {
       if (!DAYS.length) { daysEl.innerHTML = '<div class="center">近期暫無可預約時段，請稍後再試或直接來信 jshao0420@gmail.com</div>'; return; }
@@ -190,7 +257,7 @@
       try {
         const r = await fetch('/api/booking', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, email, slot: selectedSlot, topic }),
+          body: JSON.stringify({ name, email, slot: selectedSlot, topic, intent: chosenIntent }),
         });
         const data = await r.json().catch(() => ({}));
         if (r.ok && data.success) {
@@ -211,7 +278,7 @@
       }
     });
 
-    loadSlots();
+    // 不在載入時就抓時段；等使用者在「需求分流」選了課程/IP 才載入
   </script>
 </body>
 </html>

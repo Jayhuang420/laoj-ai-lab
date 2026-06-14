@@ -219,11 +219,13 @@ app.get('/api/booking/slots', (_req, res) => {
 
 // 送出預約
 app.post('/api/booking', async (req, res) => {
-  const { name, email, slot, topic } = req.body ?? {};
+  const { name, email, slot, topic, intent } = req.body ?? {};
   const trimmedName = String(name || '').trim().slice(0, 80);
   const rawEmail = String(email || '').trim().toLowerCase();
   const slotISO = String(slot || '').trim();
-  const trimmedTopic = String(topic || '').trim().slice(0, 1000);
+  // 把需求分流標進主題（方便在 Notion/Discord/信中一眼看出客戶類型）
+  const intentLabel = intent === 'ip' ? '虛擬歌手IP/品牌合作' : intent === 'course' ? '課程/顧問' : '';
+  const trimmedTopic = ((intentLabel ? `[${intentLabel}] ` : '') + String(topic || '').trim()).slice(0, 1000);
   if (!trimmedName) { res.status(400).json({ error: '請填寫你的稱呼。' }); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) { res.status(400).json({ error: '請輸入有效的 Email。' }); return; }
   if (!isValidSlot(slotISO, Date.now())) { res.status(400).json({ error: '時段無效或已過期，請重新選擇。' }); return; }
