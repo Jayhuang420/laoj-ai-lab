@@ -1,5 +1,11 @@
 # 變更紀錄
 
+## [Unreleased] — 作品展示分頁 + 接案服務
+- 新增 `/works` 作品展示頁（導覽列第二位）：① AI 商業廣告概念片（6 支，本機封面 + 待補 YouTube 連結）② AI 音樂 MV（唯夏作品）③ 虛擬人物/代言人。
+- 「服務與報價」區：商業廣告/MV/虛擬人物/短影音 四類方案與參考價 + 報價邏輯；CTA 導向 /contact 委託詢價。
+- 合作洽談頁：服務類型新增「委託製作」四項（廣告/MV/虛擬人物/短影音），hero 加「先看作品與報價」連結。
+- 廣告封面圖暫存於 `public/ad-posters/`（其中 烏魚子/耳機/美食 原檔已從 Downloads 刪除，先用快取畫面，畫質略低，待 YouTube 上架後改用 YT 縮圖）。
+
 ## [Unreleased] — 首頁唯夏 VXYA 作品展示
 - 首頁新增「作品展示」區（`#vxya-works`，位於保證區與領取表單之間）：① 熱門影片（觀看數 Top 5、皆破萬，資料取自 Studio 觀看數排序）② 熱門 MV（5 支精選）③ 串流平台收聽（DistroKid hyperfollow 5 首）。
 - 影片卡用 YouTube 縮圖（i.ytimg.com/vi/ID）+ hover 播放鍵；串流卡為紫桃漸層 → 連到 DistroKid 各平台。

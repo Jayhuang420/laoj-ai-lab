@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
+import Works from './pages/Works';
 import Tools from './pages/Tools';
 import About from './pages/About';
 import Blog from './pages/Blog';
@@ -63,6 +64,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="works" element={<Works />} />
             <Route path="tools" element={<Tools />} />
             <Route path="blog" element={<Blog />} />
             <Route path="blog/:slug" element={<BlogPost />} />

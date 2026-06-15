@@ -11,6 +11,10 @@ const fadeInUp = {
 };
 
 const SERVICE_OPTIONS = [
+  '委託製作 — 商業廣告 / 概念片',
+  '委託製作 — AI 音樂 MV',
+  '委託製作 — 虛擬人物 / 虛擬代言人',
+  '委託製作 — 短影音 / 社群素材',
   '線上課程諮詢',
   '1 對 1 頻道顧問 / 頻道健診',
   '虛擬歌手 IP 合作',
@@ -106,7 +110,10 @@ export default function Contact() {
             想開始你的 AI 音樂頻道嗎？
           </h1>
           <p className="text-gray-500 text-lg max-w-2xl mx-auto leading-relaxed">
-            不管是課程諮詢、頻道定位健診、虛擬歌手 IP 還是品牌合作，老 J 都能幫你少走半年彎路。填寫以下表單，我會在 1-2 個工作天內回覆你。
+            委託 AI 商業廣告、音樂 MV、虛擬人物製作，或課程諮詢、頻道顧問、品牌合作——老 J 都能幫你。填寫以下表單，我會在 1-2 個工作天內回覆你。
+          </p>
+          <p className="mt-4">
+            <a href="/works" className="inline-flex items-center gap-1 text-[#6D28D9] font-semibold text-sm hover:underline">先看作品與服務報價 &rarr;</a>
           </p>
         </motion.div>
       </section>
