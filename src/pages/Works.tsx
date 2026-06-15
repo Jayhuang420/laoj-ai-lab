@@ -13,15 +13,15 @@ const fadeInUp = {
 
 const CHANNEL = 'https://www.youtube.com/@VXYA_officialmusic';
 
-/* Shorts（直式）改用 oardefault（原始比例直幀），object-cover 裁中段成滿版無黑邊；
-   一般 16:9 影片用 hqdefault（黑邊在上下、會被 object-cover 裁掉，本就滿版）。*/
-const thumb = (id: string, short?: boolean) =>
-  `https://i.ytimg.com/vi/${id}/${short ? 'oardefault' : 'hqdefault'}.jpg`;
+/* 直式 Shorts 用 oardefault（原始比例直幀）；一般 16:9 用 hqdefault。
+   short：用 object-cover 裁中段成滿版；blur：完整置中 + 模糊底色填邊（不裁重點）。*/
+const thumb = (id: string, oar?: boolean) =>
+  `https://i.ytimg.com/vi/${id}/${oar ? 'oardefault' : 'hqdefault'}.jpg`;
 
 /* 商業廣告（已上架 YouTube，用 YT 縮圖 + 連到影片）*/
 const ADS = [
   { title: '跑車概念廣告', cat: '汽車 · 精品', id: 'WcVxapG7ASA' },
-  { title: '香水概念廣告', cat: '精品香氛', id: 'ZdwtXTdUOwU', short: true },
+  { title: '香水概念廣告', cat: '精品香氛', id: 'ZdwtXTdUOwU', blur: true },
   { title: '烏魚子禮盒概念廣告', cat: '食品 · 禮盒', id: 'IjQzWld9f9c' },
   { title: '香皂概念廣告', cat: '美妝 · 日用', id: 'yhLahiMebC0', short: true },
   { title: '耳機概念廣告', cat: '3C · 科技', id: 'fbhd2HdqsRE' },
@@ -30,7 +30,7 @@ const ADS = [
 
 const VIRTUAL = [
   { title: '虛擬直播主概念', cat: '虛擬人物 · 直播', id: 'bSNHd_vjJyg', url: '' },
-  { title: '會員頻道感謝影片', cat: '虛擬主播 · 社群', id: 'lHNnuZJb_Zo', url: '', short: true },
+  { title: '會員頻道感謝影片', cat: '虛擬主播 · 社群', id: 'lHNnuZJb_Zo', url: '', blur: true },
   { title: '唯夏 VXYA · 虛擬歌手 IP', cat: '虛擬歌手 · 自有品牌', id: 'V2qLxxpaZxo', url: CHANNEL },
 ];
 
@@ -85,11 +85,14 @@ const PRICING = [
   },
 ];
 
-function VideoCard({ poster, title, cat, href }: { poster: string; title: string; cat: string; href: string }) {
+function VideoCard({ poster, title, cat, href, blur }: { poster: string; title: string; cat: string; href: string; blur?: boolean }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="group block">
       <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-200">
-        <img src={poster} alt={title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+        {blur && (
+          <img src={poster} alt="" aria-hidden loading="lazy" className="absolute inset-0 w-full h-full object-cover blur-xl scale-110" />
+        )}
+        <img src={poster} alt={title} loading="lazy" className={`relative w-full h-full ${blur ? 'object-contain' : 'object-cover'} group-hover:scale-105 transition-transform duration-300`} />
         <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-black/30 transition-colors">
           <div className="w-12 h-12 rounded-full bg-white/95 flex items-center justify-center opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all"><Play className="w-5 h-5 text-[#6D28D9] ml-0.5" fill="currentColor" /></div>
         </div>
@@ -131,7 +134,7 @@ export default function Works() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {ADS.map((a, i) => (
-            <VideoCard key={i} poster={thumb(a.id, a.short)} title={a.title} cat={a.cat} href={`https://youtu.be/${a.id}`} />
+            <VideoCard key={i} poster={thumb(a.id, a.short || a.blur)} title={a.title} cat={a.cat} href={`https://youtu.be/${a.id}`} blur={a.blur} />
           ))}
         </div>
       </section>
@@ -162,7 +165,7 @@ export default function Works() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {VIRTUAL.map((v, i) => (
-            <VideoCard key={i} poster={thumb(v.id, v.short)} title={v.title} cat={v.cat} href={v.url || `https://youtu.be/${v.id}`} />
+            <VideoCard key={i} poster={thumb(v.id, v.blur)} title={v.title} cat={v.cat} href={v.url || `https://youtu.be/${v.id}`} blur={v.blur} />
           ))}
         </div>
       </section>
