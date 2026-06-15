@@ -1,5 +1,9 @@
 # 變更紀錄
 
+## [Unreleased] — 首頁唯夏 VXYA 作品展示
+- 首頁新增「作品展示」區（`#vxya-works`，位於保證區與領取表單之間）：① 熱門影片（觀看數 Top 5、皆破萬，資料取自 Studio 觀看數排序）② 熱門 MV（5 支精選）③ 串流平台收聽（DistroKid hyperfollow 5 首）。
+- 影片卡用 YouTube 縮圖（i.ytimg.com/vi/ID）+ hover 播放鍵；串流卡為紫桃漸層 → 連到 DistroKid 各平台。
+
 ## [Unreleased] — 官網自建預約系統
 - 新增 `/booking` 預約頁（後端直接提供 `server/booking.html`）：訪客選台灣時段（週一～五 14:00–21:00、30 分鐘一場、未來 14 天）→ 填稱呼/Email/主題 → 送出。
 - `GET /api/booking/slots` 產生可預約時段（已排除被約走與過早的時段，台灣時區運算，不依賴伺服器本地 TZ）；`POST /api/booking` 寫入 SQLite `bookings`（slot_iso UNIQUE 防重複）。
