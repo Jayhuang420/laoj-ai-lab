@@ -95,9 +95,17 @@ export default function Home() {
     fetchJsonSafe<any[]>('/api/blog', []).then(data => setLatestPosts(data.slice(0, 3)));
   }, []);
 
-  /* Sticky course CTA visibility */
+  /* Sticky course CTA visibility（在作品展示區自動收起，避免擋住串流卡）*/
   useEffect(() => {
-    const onScroll = () => setShowBar(window.scrollY > 700);
+    const onScroll = () => {
+      const works = document.getElementById('vxya-works');
+      let overWorks = false;
+      if (works) {
+        const r = works.getBoundingClientRect();
+        overWorks = r.top < window.innerHeight && r.bottom > window.innerHeight * 0.5;
+      }
+      setShowBar(window.scrollY > 700 && !overWorks);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
