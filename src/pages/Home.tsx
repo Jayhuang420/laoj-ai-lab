@@ -443,6 +443,78 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── 唯夏 VXYA 作品展示 ──────────────────────────────────────────────── */}
+      <section id="vxya-works" aria-label="唯夏 VXYA 作品展示" className="scroll-mt-24 py-12 px-6 max-w-6xl mx-auto space-y-16">
+        <motion.div {...fadeInUp} className="text-center">
+          <p className="text-violet-500 text-xs font-bold tracking-widest uppercase mb-2">實證作品 · 唯夏 VXYA Music</p>
+          <h2 className="text-2xl md:text-3xl font-bold tracking-tight">這不是教學，是真的在跑的頻道</h2>
+          <p className="text-slate-500 text-sm mt-3 max-w-2xl mx-auto leading-relaxed">不露臉、用 AI 做出來的虛擬歌手作品——破萬觀看的影片、上架各大串流平台。我教的，都是我自己正在做的。</p>
+        </motion.div>
+
+        {/* 熱門影片 */}
+        <div>
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
+            <Youtube className="w-5 h-5 text-red-500" />
+            <h3 className="text-lg font-bold">熱門影片</h3>
+            <span className="text-xs text-slate-400">破萬觀看 Top 5</span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {VXYA_HOT_VIDEOS.map((v) => (
+              <a key={v.id} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
+                <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-200">
+                  <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt={v.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/25 transition-colors">
+                    <div className="w-11 h-11 rounded-full bg-white/95 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Play className="w-5 h-5 text-[#6D28D9] ml-0.5" fill="currentColor" /></div>
+                  </div>
+                  <span className="absolute bottom-1.5 right-1.5 bg-black/75 text-white text-[11px] font-medium px-1.5 py-0.5 rounded flex items-center gap-1"><Eye className="w-3 h-3" />{v.views}</span>
+                </div>
+                <div className="mt-2 text-sm font-semibold text-slate-800 group-hover:text-[#6D28D9] transition-colors">{v.title}</div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        {/* 熱門 MV */}
+        <div>
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
+            <Play className="w-5 h-5 text-[#6D28D9]" fill="currentColor" />
+            <h3 className="text-lg font-bold">熱門 MV</h3>
+            <span className="text-xs text-slate-400">精選音樂影片</span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {VXYA_HOT_MVS.map((v) => (
+              <a key={v.id} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
+                <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-200">
+                  <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt={v.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/25 transition-colors">
+                    <div className="w-11 h-11 rounded-full bg-white/95 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Play className="w-5 h-5 text-[#6D28D9] ml-0.5" fill="currentColor" /></div>
+                  </div>
+                </div>
+                <div className="mt-2 text-sm font-semibold text-slate-800 group-hover:text-[#6D28D9] transition-colors">{v.title}</div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        {/* 串流平台 */}
+        <div>
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
+            <Music className="w-5 h-5 text-fuchsia-500" />
+            <h3 className="text-lg font-bold">串流平台收聽</h3>
+            <span className="text-xs text-slate-400">已透過 DistroKid 上架 Spotify / Apple Music 等</span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            {VXYA_STREAM.map((s) => (
+              <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="group block rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 p-5 text-center text-white hover:shadow-xl hover:shadow-fuchsia-500/30 hover:-translate-y-1 transition-all duration-300">
+                <Music className="w-7 h-7 mx-auto mb-2 opacity-90" />
+                <div className="font-bold text-lg mb-1">{s.title}</div>
+                <div className="text-xs text-white/85 flex items-center justify-center gap-1">串流收聽 <ArrowRight className="w-3 h-3" /></div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── Proof Channels ────────────────────────────────────────────────────── */}
       <section id="channels" aria-labelledby="channels-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-10 text-center">
@@ -641,78 +713,6 @@ export default function Home() {
       {/* 最新文章區塊已移除（依需求精簡首頁） */}
 
       {/* 電子書 Banner「用 AI 打造你的第一個被動收入」已移除 */}
-
-      {/* ── 唯夏 VXYA 作品展示 ──────────────────────────────────────────────── */}
-      <section id="vxya-works" aria-label="唯夏 VXYA 作品展示" className="scroll-mt-24 py-12 px-6 max-w-6xl mx-auto space-y-16">
-        <motion.div {...fadeInUp} className="text-center">
-          <p className="text-violet-500 text-xs font-bold tracking-widest uppercase mb-2">實證作品 · 唯夏 VXYA Music</p>
-          <h2 className="text-2xl md:text-3xl font-bold tracking-tight">這不是教學，是真的在跑的頻道</h2>
-          <p className="text-slate-500 text-sm mt-3 max-w-2xl mx-auto leading-relaxed">不露臉、用 AI 做出來的虛擬歌手作品——破萬觀看的影片、上架各大串流平台。我教的，都是我自己正在做的。</p>
-        </motion.div>
-
-        {/* 熱門影片 */}
-        <div>
-          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
-            <Youtube className="w-5 h-5 text-red-500" />
-            <h3 className="text-lg font-bold">熱門影片</h3>
-            <span className="text-xs text-slate-400">破萬觀看 Top 5</span>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {VXYA_HOT_VIDEOS.map((v) => (
-              <a key={v.id} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
-                <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-200">
-                  <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt={v.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/25 transition-colors">
-                    <div className="w-11 h-11 rounded-full bg-white/95 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Play className="w-5 h-5 text-[#6D28D9] ml-0.5" fill="currentColor" /></div>
-                  </div>
-                  <span className="absolute bottom-1.5 right-1.5 bg-black/75 text-white text-[11px] font-medium px-1.5 py-0.5 rounded flex items-center gap-1"><Eye className="w-3 h-3" />{v.views}</span>
-                </div>
-                <div className="mt-2 text-sm font-semibold text-slate-800 group-hover:text-[#6D28D9] transition-colors">{v.title}</div>
-              </a>
-            ))}
-          </div>
-        </div>
-
-        {/* 熱門 MV */}
-        <div>
-          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
-            <Play className="w-5 h-5 text-[#6D28D9]" fill="currentColor" />
-            <h3 className="text-lg font-bold">熱門 MV</h3>
-            <span className="text-xs text-slate-400">精選音樂影片</span>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {VXYA_HOT_MVS.map((v) => (
-              <a key={v.id} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
-                <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-200">
-                  <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt={v.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/25 transition-colors">
-                    <div className="w-11 h-11 rounded-full bg-white/95 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Play className="w-5 h-5 text-[#6D28D9] ml-0.5" fill="currentColor" /></div>
-                  </div>
-                </div>
-                <div className="mt-2 text-sm font-semibold text-slate-800 group-hover:text-[#6D28D9] transition-colors">{v.title}</div>
-              </a>
-            ))}
-          </div>
-        </div>
-
-        {/* 串流平台 */}
-        <div>
-          <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
-            <Music className="w-5 h-5 text-fuchsia-500" />
-            <h3 className="text-lg font-bold">串流平台收聽</h3>
-            <span className="text-xs text-slate-400">已透過 DistroKid 上架 Spotify / Apple Music 等</span>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            {VXYA_STREAM.map((s) => (
-              <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="group block rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 p-5 text-center text-white hover:shadow-xl hover:shadow-fuchsia-500/30 hover:-translate-y-1 transition-all duration-300">
-                <Music className="w-7 h-7 mx-auto mb-2 opacity-90" />
-                <div className="font-bold text-lg mb-1">{s.title}</div>
-                <div className="text-xs text-white/85 flex items-center justify-center gap-1">串流收聽 <ArrowRight className="w-3 h-3" /></div>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ── Lead Magnet ───────────────────────────────────────────────────────── */}
       <section id="lead-magnet" aria-label="免費下載 AI 變現全景地圖" className="scroll-mt-24 py-6 px-6 max-w-6xl mx-auto">
