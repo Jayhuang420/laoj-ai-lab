@@ -13,19 +13,20 @@ const fadeInUp = {
 
 const CHANNEL = 'https://www.youtube.com/@VXYA_officialmusic';
 
-/* 商業廣告（yt 待上傳後補；暫以本機封面 + 連到頻道）*/
+/* 商業廣告（已上架 YouTube，用 YT 縮圖 + 連到影片）*/
 const ADS = [
-  { title: '跑車概念廣告', cat: '汽車 · 精品', poster: '/ad-posters/ad_1.jpg', yt: '' },
-  { title: '香水概念廣告', cat: '精品香氛', poster: '/ad-posters/ad_2.jpg', yt: '' },
-  { title: '烏魚子禮盒概念廣告', cat: '食品 · 禮盒', poster: '/ad-posters/ad_3.jpg', yt: '' },
-  { title: '香皂概念廣告', cat: '美妝 · 日用', poster: '/ad-posters/ad_4.jpg', yt: '' },
-  { title: '耳機概念廣告', cat: '3C · 科技', poster: '/ad-posters/ad_5.jpg', yt: '' },
-  { title: '美食概念廣告', cat: '餐飲 · 美食', poster: '/ad-posters/ad_6.jpg', yt: '' },
+  { title: '跑車概念廣告', cat: '汽車 · 精品', id: 'WcVxapG7ASA' },
+  { title: '香水概念廣告', cat: '精品香氛', id: 'ZdwtXTdUOwU' },
+  { title: '烏魚子禮盒概念廣告', cat: '食品 · 禮盒', id: 'IjQzWld9f9c' },
+  { title: '香皂概念廣告', cat: '美妝 · 日用', id: 'yhLahiMebC0' },
+  { title: '耳機概念廣告', cat: '3C · 科技', id: 'fbhd2HdqsRE' },
+  { title: '美食概念廣告', cat: '餐飲 · 美食', id: '7OdZJ1k3U-U' },
 ];
 
 const VIRTUAL = [
-  { title: '虛擬直播主形象', cat: '虛擬人物 · 直播', poster: '/ad-posters/ad_7.jpg', yt: '', url: '' },
-  { title: '唯夏 VXYA · 虛擬歌手 IP', cat: '虛擬歌手 · 自有品牌', poster: 'https://i.ytimg.com/vi/V2qLxxpaZxo/hqdefault.jpg', yt: '', url: CHANNEL },
+  { title: '虛擬直播主概念', cat: '虛擬人物 · 直播', id: 'bSNHd_vjJyg', url: '' },
+  { title: '會員頻道感謝影片', cat: '虛擬主播 · 社群', id: 'lHNnuZJb_Zo', url: '' },
+  { title: '唯夏 VXYA · 虛擬歌手 IP', cat: '虛擬歌手 · 自有品牌', id: 'V2qLxxpaZxo', url: CHANNEL },
 ];
 
 const MVS = [
@@ -125,7 +126,7 @@ export default function Works() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {ADS.map((a, i) => (
-            <VideoCard key={i} poster={a.poster} title={a.title} cat={a.cat} href={a.yt ? `https://youtu.be/${a.yt}` : CHANNEL} />
+            <VideoCard key={i} poster={`https://i.ytimg.com/vi/${a.id}/hqdefault.jpg`} title={a.title} cat={a.cat} href={`https://youtu.be/${a.id}`} />
           ))}
         </div>
       </section>
@@ -156,7 +157,7 @@ export default function Works() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {VIRTUAL.map((v, i) => (
-            <VideoCard key={i} poster={v.poster} title={v.title} cat={v.cat} href={v.url || (v.yt ? `https://youtu.be/${v.yt}` : CHANNEL)} />
+            <VideoCard key={i} poster={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} title={v.title} cat={v.cat} href={v.url || `https://youtu.be/${v.id}`} />
           ))}
         </div>
       </section>
