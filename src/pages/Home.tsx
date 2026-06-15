@@ -104,8 +104,12 @@ export default function Home() {
 
   const hero = { ...DEFAULTS.hero, ...content.hero };
   const channels = { ...DEFAULTS.channels, ...content.channels, items: content.channels?.items || DEFAULTS.channels.items };
-  const works = { ...DEFAULTS.works, ...content.works, items: content.works?.items || DEFAULTS.works.items };
   const cleanIds = (arr: any[]) => (arr || []).map((x: any) => ({ ...x, id: ytId(x.id) }));
+  const works = {
+    ...DEFAULTS.works, ...content.works,
+    featuredId: ytId(content.works?.featuredId ?? DEFAULTS.works.featuredId),
+    items: cleanIds(content.works?.items || DEFAULTS.works.items),
+  };
   const vxyaWorks = {
     ...DEFAULTS.vxyaWorks, ...content.vxyaWorks,
     hotVideos: cleanIds(content.vxyaWorks?.hotVideos || DEFAULTS.vxyaWorks.hotVideos),
@@ -423,7 +427,7 @@ export default function Home() {
                 className="group relative rounded-2xl overflow-hidden border border-white/10 bg-white/5 hover:-translate-y-1 hover:border-fuchsia-400/40 transition-all duration-300"
               >
                 <div className="aspect-video overflow-hidden">
-                  <img src={w.cover} alt={w.title} loading="lazy"
+                  <img src={`https://i.ytimg.com/vi/${w.id}/hqdefault.jpg`} alt={w.title} loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 </div>
                 <div className="absolute inset-x-0 top-0 aspect-video flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">

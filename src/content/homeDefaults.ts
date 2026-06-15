@@ -36,11 +36,11 @@ export const DEFAULTS = {
     featuredId: 'V2qLxxpaZxo',
     featuredTitle: '《辭雪樓》戲腔古典情歌 · 破 3 萬觀看',
     items: [
-      { id: 'igtxFHoR-3k', title: '《夢蝶》', tag: '古典戲腔', cover: '/images/works/mengdie.jpg' },
-      { id: 'lC1DMjpd5Bs', title: '《破雲槍》', tag: '古風熱血戰歌', cover: '/images/works/poyunqiang.jpg' },
-      { id: '0GVhRwCAWi4', title: '《長風入喉》', tag: '古風熱血戰歌', cover: '/images/works/changfeng.jpg' },
-      { id: 'dOYDE3Lr2ds', title: '《舊戲辭》', tag: '古典戲腔', cover: '/images/works/jiuxici.jpg' },
-      { id: 'i_4_dEzL_vc', title: '《醉月仙》', tag: '仙俠浪漫情歌', cover: '/images/works/zuiyuexian.jpg' },
+      { id: 'igtxFHoR-3k', title: '《夢蝶》', tag: '古典戲腔' },
+      { id: 'lC1DMjpd5Bs', title: '《破雲槍》', tag: '古風熱血戰歌' },
+      { id: '0GVhRwCAWi4', title: '《長風入喉》', tag: '古風熱血戰歌' },
+      { id: 'dOYDE3Lr2ds', title: '《舊戲辭》', tag: '古典戲腔' },
+      { id: 'i_4_dEzL_vc', title: '《醉月仙》', tag: '仙俠浪漫情歌' },
     ],
   },
   vxyaWorks: {
