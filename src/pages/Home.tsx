@@ -14,6 +14,18 @@ import { fetchJsonSafe } from '../lib/fetchJson';
 /* Shared cubic-bezier easing (typed as a tuple so motion's Easing type accepts it) */
 const EASE = [0.16, 1, 0.3, 1] as [number, number, number, number];
 
+/* 從使用者貼的任何格式抽出乾淨的 11 碼 YouTube 影片 ID：
+   支援 純ID、watch?v=、youtu.be/、/shorts/、/embed/、/live/，以及「ID&t=123s」這種帶參數的。
+   讓後台貼錯格式（整條網址或帶時間戳）也能正確顯示縮圖與連結。 */
+function ytId(raw: any): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  const m = s.match(/(?:[?&]v=|\/shorts\/|youtu\.be\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  const m2 = s.match(/^[A-Za-z0-9_-]{11}/); // 純 ID 或「ID&t=…」取前 11 碼
+  return m2 ? m2[0] : s;
+}
+
 /* 唯夏 VXYA 作品展示資料已移至 homeDefaults（vxyaWorks），改由後台管理 */
 
 const TOOL_ICON_MAP: Record<string, React.ReactNode> = {
@@ -93,10 +105,11 @@ export default function Home() {
   const hero = { ...DEFAULTS.hero, ...content.hero };
   const channels = { ...DEFAULTS.channels, ...content.channels, items: content.channels?.items || DEFAULTS.channels.items };
   const works = { ...DEFAULTS.works, ...content.works, items: content.works?.items || DEFAULTS.works.items };
+  const cleanIds = (arr: any[]) => (arr || []).map((x: any) => ({ ...x, id: ytId(x.id) }));
   const vxyaWorks = {
     ...DEFAULTS.vxyaWorks, ...content.vxyaWorks,
-    hotVideos: content.vxyaWorks?.hotVideos || DEFAULTS.vxyaWorks.hotVideos,
-    hotMVs: content.vxyaWorks?.hotMVs || DEFAULTS.vxyaWorks.hotMVs,
+    hotVideos: cleanIds(content.vxyaWorks?.hotVideos || DEFAULTS.vxyaWorks.hotVideos),
+    hotMVs: cleanIds(content.vxyaWorks?.hotMVs || DEFAULTS.vxyaWorks.hotMVs),
     streams: content.vxyaWorks?.streams || DEFAULTS.vxyaWorks.streams,
   };
   const students = { ...DEFAULTS.students, ...content.students, items: content.students?.items || DEFAULTS.students.items };
