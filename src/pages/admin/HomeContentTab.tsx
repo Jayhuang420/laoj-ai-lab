@@ -20,6 +20,9 @@ const LABELS: Record<string, string> = {
   url: '連結 URL', accent: '色系（violet / fuchsia）', avatar: '頭像路徑', handle: '帳號', niche: '利基', stat: '數據', result: '成果',
   img: '圖片路徑', amount: '金額', cover: '封面路徑', icon: '圖示名稱（Target/Cpu/TrendingUp）', id: 'YouTube 影片 ID',
   number: '數字', suffix: '後綴（%、天、萬+ 等）', sub: '副說明', q: '問題', a: '答案',
+  videosLabel: '熱門影片區・標題', videosTag: '熱門影片區・小字', mvsLabel: '熱門 MV 區・標題', mvsTag: '熱門 MV 區・小字',
+  streamsLabel: '串流區・標題', streamsTag: '串流區・小字', hotVideos: '熱門影片（卡片）', hotMVs: '熱門 MV（卡片）',
+  streams: '串流平台（卡片）', views: '觀看數（如 5.2萬）',
 };
 const LONG = new Set(['subtitle', 'sectionSubtitle', 'description', 'desc', 'result', 'a', 'note', 'title', 'privacyText', 'trustBadges']);
 const labelOf = (k: string) => LABELS[k] || k;
@@ -127,6 +130,7 @@ const SECTIONS: { key: SectionKey; title: string }[] = [
   { key: 'hero', title: 'Hero 主視覺' },
   { key: 'painPoints', title: '痛點 / 適合誰' },
   { key: 'works', title: '代表作品（MV 牆）' },
+  { key: 'vxyaWorks', title: '實戰作品（熱門影片 / MV / 串流）' },
   { key: 'channels', title: '真實戰績頻道' },
   { key: 'students', title: '學員實證' },
   { key: 'howItWorks', title: '三步驟系統' },
