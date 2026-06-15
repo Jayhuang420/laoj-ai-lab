@@ -1,5 +1,12 @@
 # 變更紀錄
 
+## [Unreleased] — 作品展示頁全面後台化
+- 新增後台「作品展示管理」分頁（排在「首頁管理」後）：可改 `/works` 頁的 Hero、AI 商業廣告/MV/虛擬人物三組作品卡片、服務報價（分類＋巢狀級距）、底部 CTA。
+- `/works` 內容抽離至 `src/content/worksDefaults.ts`，Works.tsx 改讀 `/api/content/works`（未存過用預設值）。
+- 作品卡片影片 ID 走 `ytId()` 自動清洗（貼整條網址/帶時間戳也能顯示縮圖）；卡片 mode 欄位控制顯示（空=一般 / short=直式裁切 / blur=直式模糊填邊）。
+- 報價分類圖示改用字串 key（Film/Music/Sparkles/Clock）對應元件；新增 `WorksContentTab` 專屬巢狀報價編輯器。
+- 後端零改動（`/api/content/:page` 與 `/api/admin/content/:page/:section` 本為通用）。
+
 ## [Unreleased] — 首頁作品區塊連貫化
 - 首頁「實戰作品」區（`#vxya-works`：熱門影片/熱門MV/串流）從原本夾在 guarantee 之後，移到緊接「代表作品·原創音樂」(`#works`) 下方，讓兩個作品展示區連貫。順序變為 works → vxya-works → channels → …。
 

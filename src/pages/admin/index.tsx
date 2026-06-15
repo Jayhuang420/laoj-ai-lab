@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BarChart3, Users, Wrench, Home, FileText, PenSquare, Settings, LogOut, Lock, MessageSquare } from 'lucide-react';
+import { BarChart3, Users, Wrench, Home, FileText, PenSquare, Settings, LogOut, Lock, MessageSquare, LayoutGrid } from 'lucide-react';
 import { useAdminApi } from './useAdminApi';
 import { useToast } from '../../context/ToastContext';
 import SEO from '../../components/SEO';
@@ -8,6 +8,7 @@ import OverviewTab from './OverviewTab';
 import SubscribersTab from './SubscribersTab';
 import ToolsTab from './ToolsTab';
 import HomeContentTab from './HomeContentTab';
+import WorksContentTab from './WorksContentTab';
 import AboutContentTab from './AboutContentTab';
 import BlogTab from './BlogTab';
 import AccountTab from './AccountTab';
@@ -21,6 +22,7 @@ const tabs = [
   { id: 'inquiries', label: '諮詢管理', icon: <MessageSquare className="w-4 h-4" /> },
   { id: 'blog', label: '部落格', icon: <PenSquare className="w-4 h-4" /> },
   { id: 'homeContent', label: '首頁管理', icon: <Home className="w-4 h-4" /> },
+  { id: 'worksContent', label: '作品展示管理', icon: <LayoutGrid className="w-4 h-4" /> },
   { id: 'aboutContent', label: '關於頁管理', icon: <FileText className="w-4 h-4" /> },
   { id: 'footer', label: '頁尾管理', icon: <FileText className="w-4 h-4" /> },
   { id: 'account', label: '帳號設定', icon: <Settings className="w-4 h-4" /> },
@@ -129,6 +131,7 @@ export default function AdminPage() {
             {activeTab === 'inquiries' && <InquiriesTab api={api} />}
             {activeTab === 'blog' && <BlogTab api={api} />}
             {activeTab === 'homeContent' && <HomeContentTab api={api} />}
+            {activeTab === 'worksContent' && <WorksContentTab api={api} />}
             {activeTab === 'aboutContent' && <AboutContentTab api={api} />}
             {activeTab === 'footer' && <FooterTab api={api} />}
             {activeTab === 'account' && <AccountTab api={api} />}
