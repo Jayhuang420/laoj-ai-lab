@@ -894,6 +894,7 @@ app.get('/sitemap.xml', (_req, res) => {
   const today = new Date().toISOString().split('T')[0];
   const staticPages = [
     { loc: '/', changefreq: 'weekly', priority: '1.0' },
+    { loc: '/works', changefreq: 'weekly', priority: '0.9' },
     { loc: '/tools', changefreq: 'weekly', priority: '0.9' },
     { loc: '/blog', changefreq: 'daily', priority: '0.9' },
     { loc: '/about', changefreq: 'monthly', priority: '0.8' },
