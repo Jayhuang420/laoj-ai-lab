@@ -51,9 +51,9 @@ const PRICING = [
     name: 'AI 商業廣告 / 概念片',
     desc: '產品 hero、品牌形象、概念廣告，電影級質感、跨平台比例。',
     tiers: [
-      { t: '入門', d: '單產品 15 秒・1 比例・1 版本', p: '6,000 起' },
-      { t: '標準', d: '15–30 秒・含分鏡企劃・2 比例・配樂', p: '12,000 起' },
-      { t: '旗艦', d: '30 秒+・腳本+多場景+配音+多比例多版本', p: '28,000 起' },
+      { t: '入門', d: '單產品 15 秒・1 比例・1 次修改', p: '6,000 起' },
+      { t: '標準', d: '15–30 秒・分鏡企劃・2 比例・配樂・2 次修改', p: '15,000 起' },
+      { t: '旗艦', d: '30 秒+・腳本・多場景・配音・多比例多版本・3 次修改', p: '35,000 起' },
     ],
   },
   {
@@ -63,6 +63,7 @@ const PRICING = [
     tiers: [
       { t: '視覺型', d: '既有歌曲 + 視覺畫面', p: '12,000 起' },
       { t: '完整型', d: '人物設計 + 敘事分鏡 + 多場景', p: '30,000 起' },
+      { t: '加購作曲', d: 'Suno 客製歌曲（詞曲）', p: '+3,000 起' },
     ],
   },
   {
@@ -70,17 +71,18 @@ const PRICING = [
     name: '虛擬人物 / 代言人',
     desc: '虛擬歌手、虛擬主播、品牌虛擬代言人的形象與影片建置。',
     tiers: [
-      { t: '形象包', d: '人設 + 多角度形象圖 + 風格設定', p: '15,000 起' },
-      { t: '代言人建置', d: '形象 + 對嘴 + 示範影片', p: '40,000 起' },
+      { t: '形象包', d: '人設 + 多角度形象圖 + 風格設定', p: '18,000 起' },
+      { t: '代言人建置', d: '形象 + 對嘴 + 示範影片', p: '45,000 起' },
     ],
   },
   {
     icon: <Clock className="w-5 h-5" />,
     name: '短影音 / 社群素材',
-    desc: '抖音 / Reels / Shorts 等社群短影音，可單支或月約。',
+    desc: '抖音 / Reels / Shorts 等社群短影音，可單支、包月或長約。',
     tiers: [
       { t: '單支', d: '一支短影音（含字幕 / 配樂）', p: '3,000 起' },
-      { t: '月約包', d: '每月固定產出 N 支', p: '15,000+/月' },
+      { t: '5 支包', d: '一次 5 支、平均更省', p: '13,000' },
+      { t: '月約', d: '每月固定產出 6 支起', p: '15,000+/月' },
     ],
   },
 ];
@@ -175,7 +177,14 @@ export default function Works() {
         <div className="text-center mb-10">
           <p className="text-violet-500 text-xs font-bold tracking-widest uppercase mb-2">委託製作 · 服務與報價</p>
           <h2 className="text-2xl md:text-3xl font-bold tracking-tight">挑一個方案，把你的品牌變成作品</h2>
-          <p className="text-slate-500 text-sm mt-3 max-w-2xl mx-auto leading-relaxed">以下為參考價（依秒數、場景、客製程度與授權範圍報價）。確切報價歡迎來信討論你的需求。</p>
+          <p className="text-slate-500 text-sm mt-3 max-w-2xl mx-auto leading-relaxed">以下為起價參考（依秒數、場景、客製程度與授權範圍報價）。確切報價歡迎來信討論你的需求。</p>
+        </div>
+        <div className="mb-8 rounded-2xl bg-gradient-to-r from-amber-50 to-violet-50 border border-amber-200 p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-3 justify-center text-center">
+          <span className="text-lg">🎁</span>
+          <p className="text-sm text-slate-700 leading-relaxed">
+            <span className="font-bold text-amber-700">開站首批優惠</span>：前 3–5 組合作享 <span className="font-bold">體驗價</span>，回饋條件為作品可公開當案例。名額有限，
+            <Link to="/contact" className="text-[#6D28D9] font-semibold hover:underline whitespace-nowrap">立即洽詢 &rarr;</Link>
+          </p>
         </div>
         <div className="grid md:grid-cols-2 gap-5">
           {PRICING.map((s, i) => (
@@ -199,8 +208,9 @@ export default function Works() {
             </motion.div>
           ))}
         </div>
-        <div className="mt-6 rounded-2xl bg-violet-50/60 border border-violet-100 p-5 text-sm text-slate-600 leading-relaxed">
-          <span className="font-semibold text-slate-800">報價怎麼算：</span>基礎製作費 ＋ 複雜度（秒數 / 場景數 / 人物 / 客製程度）＋ 授權範圍（個人 / 商用 / 買斷）＋ 時效（急件加價）。先告訴我你的產品與想要的方向，我會給你明確報價。
+        <div className="mt-6 rounded-2xl bg-violet-50/60 border border-violet-100 p-5 text-sm text-slate-600 leading-relaxed space-y-2">
+          <p><span className="font-semibold text-slate-800">報價怎麼算：</span>基礎製作費 ＋ 複雜度（秒數 / 場景數 / 人物 / 客製程度）＋ 授權範圍（個人 / 商用 / 買斷）＋ 時效。先告訴我你的產品與想要的方向，我會給你明確報價。</p>
+          <p><span className="font-semibold text-slate-800">加值服務：</span>急件（3 個工作天內）+30–50%・額外比例或版本 +NT$2,000/個・額外修改 +NT$1,500/次・AI 配音 +NT$1,500・商用完整授權 / 買斷依專案議價。</p>
         </div>
       </section>
 
