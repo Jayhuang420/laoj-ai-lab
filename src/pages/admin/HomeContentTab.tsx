@@ -25,7 +25,39 @@ const LABELS: Record<string, string> = {
   streams: '串流平台（卡片）', views: '觀看數（如 5.2萬）',
 };
 const LONG = new Set(['subtitle', 'sectionSubtitle', 'description', 'desc', 'result', 'a', 'note', 'title', 'privacyText', 'trustBadges']);
-const labelOf = (k: string) => LABELS[k] || k;
+
+/* 依區塊覆寫的欄位標籤：同一個欄位名（如 items / tag）在不同區塊代表不同東西，
+   這裡讓「代表作品」「真實戰績」等區塊有更精準的中文標籤。找不到才退回全域 LABELS。 */
+const SECTION_LABELS: Record<string, Record<string, string>> = {
+  works: {
+    label: '上方小標籤（英文副標，如 ORIGINAL WORKS）',
+    sectionTitle: '區塊大標題',
+    sectionSubtitle: '區塊副標說明',
+    featuredId: '主打影片・YouTube 影片 ID',
+    featuredTitle: '主打影片・標題文字',
+    items: 'MV 影片卡片',
+    id: 'YouTube 影片 ID',
+    title: '影片標題（含書名號，如《夢蝶》）',
+    tag: '曲風標籤（如 古典戲腔）',
+    cover: '封面圖路徑（/images/works/檔名.jpg）',
+  },
+  channels: {
+    label: '上方小標籤（如 真實戰績）',
+    sectionTitle: '區塊大標題',
+    sectionSubtitle: '區塊副標說明',
+    items: '頻道卡片',
+    name: '頻道名稱',
+    tag: '頻道定位標籤',
+    desc: '頻道介紹文字',
+    metric: '亮點數據（如 30 天、NT$2萬+）',
+    metricLabel: '數據說明（如 開通營利）',
+    url: '頻道網址（YouTube 連結）',
+    accent: '卡片色系（violet 紫 / fuchsia 桃）',
+    avatar: '頻道頭像路徑（/images/channels/檔名.jpg）',
+  },
+};
+const labelOf = (k: string, section?: string) =>
+  (section && SECTION_LABELS[section]?.[k]) || LABELS[k] || k;
 
 /* 單一純量欄位（字串→input/textarea；數字→number） */
 function ScalarField({ fieldKey, value, onChange }: { fieldKey: string; value: any; onChange: (v: any) => void }) {
@@ -60,7 +92,7 @@ function StringListEditor({ label, list, onChange }: { label: string; list: stri
 }
 
 /* 物件陣列編輯器（items / steps，欄位由資料自動推斷） */
-function ObjectListEditor({ label, list, onChange }: { label: string; list: any[]; onChange: (l: any[]) => void }) {
+function ObjectListEditor({ label, list, onChange, section }: { label: string; list: any[]; onChange: (l: any[]) => void; section?: string }) {
   const sample = list[0] || {};
   const addItem = () => {
     const tmpl: any = {};
@@ -79,7 +111,7 @@ function ObjectListEditor({ label, list, onChange }: { label: string; list: any[
           <div className="grid sm:grid-cols-2 gap-3 pr-6">
             {Object.keys(item).map(k => (
               <div key={k} className={LONG.has(k) ? 'sm:col-span-2' : ''}>
-                <label className="text-[11px] text-gray-500 mb-1 block">{labelOf(k)}</label>
+                <label className="text-[11px] text-gray-500 mb-1 block">{labelOf(k, section)}</label>
                 <ScalarField fieldKey={k} value={item[k]} onChange={v => { const n = [...list]; n[idx] = { ...n[idx], [k]: v }; onChange(n); }} />
               </div>
             ))}
@@ -105,12 +137,12 @@ function GenericSectionEditor({ title, sectionKey, data, onSave }: {
         const v = form[k];
         if (Array.isArray(v)) {
           return (v.length === 0 || typeof v[0] === 'string')
-            ? <StringListEditor key={k} label={labelOf(k)} list={v} onChange={l => setKey(k, l)} />
-            : <ObjectListEditor key={k} label={labelOf(k)} list={v} onChange={l => setKey(k, l)} />;
+            ? <StringListEditor key={k} label={labelOf(k, sectionKey)} list={v} onChange={l => setKey(k, l)} />
+            : <ObjectListEditor key={k} label={labelOf(k, sectionKey)} section={sectionKey} list={v} onChange={l => setKey(k, l)} />;
         }
         return (
           <div key={k}>
-            <label className="text-xs font-semibold text-gray-500 mb-1 block">{labelOf(k)}</label>
+            <label className="text-xs font-semibold text-gray-500 mb-1 block">{labelOf(k, sectionKey)}</label>
             <ScalarField fieldKey={k} value={v} onChange={val => setKey(k, val)} />
           </div>
         );
