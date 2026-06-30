@@ -155,7 +155,7 @@ export const DEFAULTS = {
     sectionTitle: '用 YouTube 打造你的第一條被動收入',
     sectionSubtitle: '從 0 到開通營利的完整 SOP：選題對標 → Suno 生成音樂 → 影片製作 → 上架 YouTube → 台灣收款。每一步都有手把手教學，跟著做就能上手。',
     priceLabel: '搶先優惠價',
-    price: 'NT$3,888',
+    price: 'NT$5,888',
     priceOriginal: '定價 NT$9,950',
     priceNote: '每兩個月階梯漲價，11/1 起恢復完整定價',
     ctaText: '查看課程完整內容',
