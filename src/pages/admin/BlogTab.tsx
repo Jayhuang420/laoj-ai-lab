@@ -25,6 +25,16 @@ interface BlogPost {
 
 const CATEGORIES = ['一般', '技術教學', 'AI 應用', '創業心得', '工具介紹', '案例分析'];
 
+/** 從標題抽出英數字組成 slug（中文會被移除，與後端規則一致） */
+function slugFromTitle(title: string): string {
+  return (title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 80)
+    .replace(/(^-|-$)/g, '');
+}
+
 const EMPTY_POST: Omit<BlogPost, 'id' | 'view_count' | 'created_at' | 'updated_at' | 'published_at'> = {
   slug: '',
   title: '',
@@ -88,6 +98,11 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
   const savePost = async () => {
     if (!editing) return;
     if (!editing.title.trim()) { alert('請輸入文章標題'); return; }
+    // slug 一律英數（與後端規則一致）；發布時若拿不到有意義的英文 slug，先確認
+    const cleanedSlug = slugFromTitle(editing.slug);
+    if (editing.status === 'published' && !cleanedSlug && !slugFromTitle(editing.title)) {
+      if (!confirm('尚未填英文網址代稱（slug），將自動以 post-日期 命名。\n建議填英文關鍵字，網址較好分享也利於 SEO。\n\n仍要直接發布嗎？')) return;
+    }
     setSaving(true);
     try {
       let parsedTags: string[] = [];
@@ -95,7 +110,7 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
 
       const body = {
         title: editing.title.trim(),
-        slug: editing.slug.trim() || undefined,
+        slug: cleanedSlug || undefined,
         excerpt: editing.excerpt.trim(),
         content: editing.content,
         cover_image: editing.cover_image,
@@ -255,11 +270,22 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
 
             {/* Slug */}
             <div>
-              <label className="text-xs font-semibold text-gray-500 mb-1.5 block">網址代稱 (slug)</label>
-              <input value={editing.slug}
-                onChange={e => setEditing({ ...editing, slug: e.target.value })}
-                placeholder="自動產生 (可自訂)"
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-slate-400 bg-white font-mono" />
+              <label className="text-xs font-semibold text-gray-500 mb-1.5 block">網址代稱 (slug)・請用英文</label>
+              <div className="flex gap-2">
+                <input value={editing.slug}
+                  onChange={e => setEditing({ ...editing, slug: e.target.value })}
+                  placeholder="例：autoip-ai-lipsync-mv（英文小寫與 - 連接）"
+                  className="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-slate-400 bg-white font-mono" />
+                <button type="button"
+                  onClick={() => setEditing({ ...editing, slug: slugFromTitle(editing.title) })}
+                  className="shrink-0 px-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50">
+                  從標題抽英文
+                </button>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-1.5">
+                這就是文章網址：/blog/<span className="font-mono">{editing.slug || '（未填會自動以 post-日期 命名）'}</span>。
+                中文會被系統移除 — 請填英文關鍵字，網址才好看又利於 SEO 分享。
+              </p>
             </div>
 
             {/* Excerpt */}

@@ -10,9 +10,11 @@ import { sendEbookEmail, sendInquiryConfirmation, sendAdminNotification, sendNew
 import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionSubscriber, markNotionUnsubscribed, createNotionBooking } from './notion.js';
 import { notifyDiscordLead, notifyDiscordBooking } from './discord.js';
 import { generateSlots, isValidSlot, slotLabel, buildICS } from './booking.js';
+import { runSlugMigration, recordSlugChange, resolveSlugRedirect, slugifyAscii } from './slug-migration.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+app.set('trust proxy', true);
 const PORT = Number(process.env.PORT) || Number(process.env.API_PORT) || 4000;
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -38,7 +40,21 @@ const profileUpload = multer({
   },
 });
 
+// 部落格 slug 英文化遷移（idempotent，啟動時執行一次）
+runSlugMigration(db);
+
 app.use(express.json());
+
+// ─── Canonical Host: oldjailab.com → www.oldjailab.com（301，SEO 統一網域）──
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { next(); return; }
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase();
+  if (host === 'oldjailab.com') {
+    res.redirect(301, `https://www.oldjailab.com${req.originalUrl}`);
+    return;
+  }
+  next();
+});
 
 // ─── Serve uploaded files (before Vite static) ──────────────────────────────
 app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '1h' }));
@@ -281,7 +297,7 @@ async function notifySubscribers(post: { title: string; slug: string; excerpt: s
   const subscribers = db.prepare('SELECT email FROM subscribers').all() as { email: string }[];
   if (subscribers.length === 0) return;
   const appUrl = process.env.APP_URL || 'https://www.oldjailab.com';
-  const postUrl = `${appUrl}/blog/${post.slug}`;
+  const postUrl = `${appUrl}/blog/${encodeURIComponent(post.slug)}`;
   console.log(`[notify] 推播新文章「${post.title}」給 ${subscribers.length} 位訂閱者…`);
   for (const sub of subscribers) {
     sendNewPostNotification(sub.email, {
@@ -609,9 +625,13 @@ app.get('/api/blog', (_req, res) => {
 });
 
 app.get('/api/blog/:slug', (req, res) => {
-  const post = db.prepare(
-    `SELECT * FROM blog_posts WHERE slug = ? AND status = 'published'`
-  ).get(req.params.slug) as any;
+  const stmtPost = db.prepare(`SELECT * FROM blog_posts WHERE slug = ? AND status = 'published'`);
+  let post = stmtPost.get(req.params.slug) as any;
+  // 舊 slug（已改名）→ 以轉址表找到新文章
+  if (!post) {
+    const newSlug = resolveSlugRedirect(db, req.params.slug);
+    if (newSlug) post = stmtPost.get(newSlug) as any;
+  }
   if (!post) { res.status(404).json({ error: '找不到此文章。' }); return; }
   // Increment view count
   db.prepare('UPDATE blog_posts SET view_count = view_count + 1 WHERE id = ?').run(post.id);
@@ -634,7 +654,9 @@ app.get('/api/admin/blog/:id', adminAuth, (req, res) => {
 app.post('/api/admin/blog', adminAuth, (req, res) => {
   const { title, slug, excerpt, content, cover_image, category, tags, status, author } = req.body ?? {};
   if (!title) { res.status(400).json({ error: '文章標題為必填' }); return; }
-  const finalSlug = slug || title.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/gi, '-').replace(/(^-|-$)/g, '') || `post-${Date.now()}`;
+  // slug \u4e00\u5f8b ASCII\uff08\u4e2d\u6587\u7db2\u5740\u5206\u4eab\u6642\u6703\u8b8a\u6210\u767e\u5206\u6bd4\u7de8\u78bc\u4e82\u78bc\uff0c\u4e5f\u4e0d\u5229 SEO\uff09
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const finalSlug = slugifyAscii(slug || '') || slugifyAscii(title) || `post-${datePart}-${crypto.randomBytes(2).toString('hex')}`;
 
   try {
     const publishedAt = status === 'published' ? new Date().toISOString() : null;
@@ -662,6 +684,8 @@ app.put('/api/admin/blog/:id', adminAuth, (req, res) => {
   const { title, slug, excerpt, content, cover_image, category, tags, status, author } = req.body ?? {};
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(req.params.id) as any;
   if (!existing) { res.status(404).json({ error: '找不到此文章。' }); return; }
+  // slug 一律 ASCII；留空則沿用原 slug
+  const cleanSlug = slugifyAscii(slug || '') || existing.slug;
 
   // Set published_at when first published
   let publishedAt = existing.published_at;
@@ -674,8 +698,10 @@ app.put('/api/admin/blog/:id', adminAuth, (req, res) => {
     db.prepare(
       `UPDATE blog_posts SET title=?, slug=?, excerpt=?, content=?, cover_image=?, category=?, tags=?,
        status=?, author=?, published_at=?, updated_at=datetime('now', '+8 hours') WHERE id=?`
-    ).run(title, slug, excerpt, content, cover_image, category, JSON.stringify(tags || []),
+    ).run(title, cleanSlug, excerpt, content, cover_image, category, JSON.stringify(tags || []),
       status, author, publishedAt, req.params.id);
+    // slug 改名時記錄 301 轉址，舊連結不失效
+    if (cleanSlug !== existing.slug) recordSlugChange(db, existing.slug, cleanSlug);
     const post = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(req.params.id) as any;
     res.json(post);
     // 草稿 → 發布 時通知所有訂閱者
@@ -908,7 +934,8 @@ app.get('/sitemap.xml', (_req, res) => {
     const posts = db.prepare("SELECT slug, updated_at FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC").all() as { slug: string; updated_at: string }[];
     for (const post of posts) {
       const lastmod = post.updated_at ? post.updated_at.split(' ')[0] : today;
-      urls += `\n  <url><loc>https://www.oldjailab.com/blog/${post.slug}</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>`;
+      // sitemap 規範要求 URL 需 RFC-3986 編碼（中文等非 ASCII 不可直出）
+      urls += `\n  <url><loc>https://www.oldjailab.com/blog/${encodeURIComponent(post.slug)}</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>`;
     }
   } catch { /* ignore if blog table issue */ }
   res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`);
@@ -926,7 +953,7 @@ function generateLlmsTxt(): string {
   } catch { /* ignore */ }
 
   const toolLines = tools.map((t, i) => `${i + 1}. **${t.title}** — ${t.description}（${t.category}）`).join('\n');
-  const postLines = posts.map(p => `- [${p.title}](https://www.oldjailab.com/blog/${p.slug}) — ${p.excerpt?.slice(0, 80) || ''}`).join('\n');
+  const postLines = posts.map(p => `- [${p.title}](https://www.oldjailab.com/blog/${encodeURIComponent(p.slug)}) — ${p.excerpt?.slice(0, 80) || ''}`).join('\n');
 
   return `# 老J AI 實驗室 (Old J AI Lab)
 
@@ -1039,6 +1066,15 @@ function getStaticRouteSeo(pathname: string): RouteSeo | null {
         <p>精準定位你的 AI 利基市場，打造自動化 AI 工作流，建立可規模化的 PLG 商業模式。</p>
         <nav><a href="/tools">AI 工具箱</a> | <a href="/blog">部落格</a> | <a href="/about">關於老J</a> | <a href="/contact">合作洽談</a></nav>`,
     },
+    '/works': {
+      title: '作品展示 — AI 廣告・MV・虛擬人物實戰案例 | 老J AI 實驗室',
+      description: '老J AI 實驗室作品集：AI 廣告影片、AI 音樂 MV、虛擬人物打造實戰案例，全部由 AI 工具製作完成。',
+      path: '/works',
+      content: `<h1>作品展示</h1>
+        <p>AI 廣告影片、AI 音樂 MV、虛擬人物打造實戰案例，全部由 AI 工具製作完成。</p>
+        <p>涵蓋類型：品牌廣告、音樂 MV、虛擬歌手與虛擬人物設計。</p>
+        <nav><a href="/">首頁</a> &gt; <a href="/works">作品展示</a></nav>`,
+    },
     '/tools': {
       title: 'AI 工具箱 — 嚴選高效率 AI 變現工具 | 老J AI 實驗室',
       description: '精選 AI 工具推薦，涵蓋內容創作、自動化、數據分析等領域，每款工具皆經老J實測，附帶實戰使用心得。',
@@ -1102,7 +1138,7 @@ function getBlogPostSeo(slug: string): RouteSeo & { coverImage?: string; publish
     return {
       title: `${post.title} — 老J AI 實驗室`,
       description: post.excerpt || preview.slice(0, 160),
-      path: `/blog/${slug}`,
+      path: `/blog/${encodeURIComponent(slug)}`,
       content: `<article><h1>${post.title}</h1>${absImage ? `<img src="${absImage}" alt="${post.title}" />` : ''}<p>${post.excerpt || ''}</p><p>${preview}</p><footer><span>作者：${post.author || '老J'}</span> · <span>分類：${post.category}</span> · <time datetime="${post.published_at}">${post.published_at}</time></footer>
         <nav><a href="/">首頁</a> &gt; <a href="/blog">部落格</a> &gt; ${post.title}</nav></article>`,
       coverImage: post.cover_image,
@@ -1112,6 +1148,10 @@ function getBlogPostSeo(slug: string): RouteSeo & { coverImage?: string; publish
       author: post.author || '老J',
     };
   } catch { return null; }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function injectSeo(html: string, seo: RouteSeo): string {
@@ -1154,20 +1194,50 @@ if (fs.existsSync(DIST_DIR)) {
   app.get('*', (req, res) => {
     const pathname = req.path;
 
+    // 尾斜線正規化：/about/ → /about（301，避免同內容多網址）
+    if (pathname.length > 1 && pathname.endsWith('/')) {
+      const qIdx = req.originalUrl.indexOf('?');
+      const qs = qIdx >= 0 ? req.originalUrl.slice(qIdx) : '';
+      res.redirect(301, pathname.replace(/\/+$/, '') + qs);
+      return;
+    }
+
     // Try static routes first, then blog posts
     let seo: RouteSeo | null = getStaticRouteSeo(pathname);
     let blogSeo: ReturnType<typeof getBlogPostSeo> = null;
+    let notFound = false;
     if (!seo) {
       const blogMatch = pathname.match(/^\/blog\/(.+)$/);
       if (blogMatch) {
-        // req.path 為百分比編碼，DB slug 為解碼後（含中文），需先解碼才對得上
+        // req.path 為百分比編碼，DB slug 為解碼後，需先解碼才對得上
         let slug = blogMatch[1];
         try { slug = decodeURIComponent(slug); } catch { /* 保留原值 */ }
         blogSeo = getBlogPostSeo(slug);
         seo = blogSeo;
+        if (!blogSeo) {
+          // 中文網址時期的舊 slug → 301 到英文新網址
+          const newSlug = resolveSlugRedirect(db, slug);
+          if (newSlug) {
+            res.redirect(301, `/blog/${encodeURIComponent(newSlug)}`);
+            return;
+          }
+          notFound = true; // 不存在的文章 → 404，避免 soft-404
+        }
+      } else if (pathname !== '/admin') {
+        notFound = true; // 未定義路由 → 404，避免 soft-404 稀釋爬取額度
       }
     }
 
+    // /blog 列表頁：注入全部文章連結，爬蟲不執行 JS 也能發現每篇文章
+    if (seo && pathname === '/blog') {
+      try {
+        const posts = db.prepare("SELECT slug, title FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC").all() as { slug: string; title: string }[];
+        const links = posts.map(p => `<li><a href="/blog/${encodeURIComponent(p.slug)}">${escapeHtml(p.title)}</a></li>`).join('');
+        if (links) seo = { ...seo, content: `${seo.content}\n        <h2>全部文章</h2><ul>${links}</ul>` };
+      } catch { /* DB 異常時維持原內容 */ }
+    }
+
+    if (notFound) res.status(404);
     if (seo) {
       let result = injectSeo(indexHtml, seo);
       // Inject article-specific OG tags for blog posts

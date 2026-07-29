@@ -1,5 +1,18 @@
 # 變更紀錄
 
+## [Unreleased] — 部落格網址英文化 + SEO 收錄修復
+- **slug 英文化**：新文章 slug 一律 ASCII（`slugifyAscii`，中文移除）；後台 slug 欄位加「從標題抽英文」按鈕與網址預覽提示，發布前未填英文 slug 會確認。
+- **既有 35 篇中文網址自動遷移**：新增 `server/slug-migration.ts`，啟動時依對照表把中文 slug 改為英文（如 `用-autoip-做-ai-對嘴-mv-…` → `autoip-ai-lip-sync-mv-tutorial`），對照表未涵蓋者自動以標題英數字英文化；全程 idempotent。
+- **舊網址 301 轉址**：新增 `slug_redirects` 表；頁面層（SPA catch-all）與 `/api/blog/:slug` 都支援舊 slug → 新 slug；後台改 slug 也會自動記錄轉址並攤平轉址鏈。
+- **SEO 收錄修復**（Google 原本 0 篇文章被收錄）：
+  - sitemap `<loc>`、llms.txt、訂閱通知信網址改為 RFC-3986 百分比編碼（原本中文直出不符 sitemap 規範）。
+  - `/works` 補上專屬 SEO（原 canonical 誤指首頁，導致無法獨立收錄）。
+  - `/blog` 列表頁 SSR 注入全部文章純 HTML 連結（爬蟲不執行 JS 也能發現每篇文章）。
+  - 不存在的文章/路由回 404（原本全部 200 soft-404）；尾斜線 301 正規化。
+  - `oldjailab.com` → `www.oldjailab.com` 301（原本兩網域各自 200 造成重複內容）；`app.set('trust proxy', true)`。
+- 修正文章頁分頁標題品牌名重複（`— 老J AI 實驗室 | 老J AI 實驗室`）。
+- 部署後待辦：到 Google Search Console 重新提交 sitemap 並對重點文章「要求建立索引」。
+
 ## [Unreleased] — 作品展示頁全面後台化
 - 新增後台「作品展示管理」分頁（排在「首頁管理」後）：可改 `/works` 頁的 Hero、AI 商業廣告/MV/虛擬人物三組作品卡片、服務報價（分類＋巢狀級距）、底部 CTA。
 - `/works` 內容抽離至 `src/content/worksDefaults.ts`，Works.tsx 改讀 `/api/content/works`（未存過用預設值）。

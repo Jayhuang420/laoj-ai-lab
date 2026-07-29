@@ -274,7 +274,7 @@ export default function BlogPost() {
   return (
     <article className="py-20 px-6">
       <SEO
-        title={`${post.title} — 老J AI 實驗室`}
+        title={post.title}
         description={post.excerpt || post.title}
         path={`/blog/${post.slug}`}
         ogType="article"
