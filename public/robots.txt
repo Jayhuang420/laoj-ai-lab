@@ -1,8 +1,12 @@
 # robots.txt for 老J AI 實驗室
+# 注意：公開 GET API（/api/blog、/api/content、/api/tools）必須開放，
+# Googlebot 渲染 React 頁面時要靠它們取得內容；封鎖會觸發前端錯誤狀態
+# 導致頁面被判 noindex（2026-07 文章 0 收錄的根因）。只封後台。
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /api/
+Disallow: /api/admin/
+Disallow: /api/auth/
 
 # Sitemap
 Sitemap: https://www.oldjailab.com/sitemap.xml

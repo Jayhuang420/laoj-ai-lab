@@ -197,10 +197,12 @@ export default function BlogPost() {
   }
 
   /* ── 載入失敗（逾時 / 伺服器忙線，可重試）─────────────────────────────────── */
+  /* 注意：這裡絕不能渲染 <SEO noindex>。Googlebot 渲染時若 API 短暫失敗，
+     noindex 會蓋掉伺服器注入的正確 meta，導致文章被永久拒於索引之外
+     （2026-07 全站文章 0 收錄的元凶）。保留 SSR meta 即可。 */
   if (error) {
     return (
       <div className="py-20 px-6 max-w-3xl mx-auto text-center">
-        <SEO title="文章載入失敗" path={`/blog/${slug}`} noindex />
         <h1 className="text-3xl font-bold text-slate-900 mb-3">文章載入失敗</h1>
         <p className="text-gray-500 mb-8">可能是網路或伺服器短暫忙線，請稍候再試。</p>
         <div className="flex items-center justify-center gap-3">

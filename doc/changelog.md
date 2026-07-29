@@ -1,5 +1,9 @@
 # 變更紀錄
 
+## [Unreleased] — 修復文章 0 收錄的真正根因：robots 封鎖 API → 前端 noindex
+- GSC 即時測試實證：Googlebot 檢索/擷取皆成功，但頁面被「noindex」排除。因果鏈＝robots.txt `Disallow: /api/` → Googlebot 渲染時 React 抓不到 `/api/blog/:slug` → 進「文章載入失敗」狀態 → `<SEO noindex>` 蓋掉伺服器注入的正確 meta → Google 拒收（noindex 5 頁）並連帶降低整個 /blog/ 的爬取意願（已找到未索引 35 頁）。
+- 修復：robots.txt 改為只封 `/api/admin/`、`/api/auth/`，開放公開 GET API；BlogPost 載入失敗狀態移除 noindex（保留 SSR meta）。404 狀態的 noindex 保留（與伺服器 404 一致）。
+
 ## [Unreleased] — 部落格網址英文化 + SEO 收錄修復
 - **slug 英文化**：新文章 slug 一律 ASCII（`slugifyAscii`，中文移除）；後台 slug 欄位加「從標題抽英文」按鈕與網址預覽提示，發布前未填英文 slug 會確認。
 - **既有 35 篇中文網址自動遷移**：新增 `server/slug-migration.ts`，啟動時依對照表把中文 slug 改為英文（如 `用-autoip-做-ai-對嘴-mv-…` → `autoip-ai-lip-sync-mv-tutorial`），對照表未涵蓋者自動以標題英數字英文化；全程 idempotent。
