@@ -50,6 +50,7 @@ const EMPTY_POST: Omit<BlogPost, 'id' | 'view_count' | 'created_at' | 'updated_a
 export default function BlogTab({ api }: { api: (path: string, opts?: RequestInit) => Promise<Response> }) {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [editing, setEditing] = useState<BlogPost | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -62,10 +63,15 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
   /* ── Load Posts ─────────────────────────────────────────────────────────── */
   const loadPosts = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await api('/api/admin/blog');
-      if (res.ok) setPosts(await res.json());
-    } catch { /* ignore */ }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setPosts(await res.json());
+    } catch {
+      // 載入失敗時明確顯示錯誤，避免被誤判成「沒有文章」（401 會由 useAdminApi 自動登出）
+      setLoadError(true);
+    }
     setLoading(false);
   }, [api]);
 
@@ -450,16 +456,27 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
         </div>
       </div>
 
-      {/* Stats Bar */}
-      <div className="flex gap-6 text-sm text-gray-500">
-        <span>共 <strong className="text-slate-900">{posts.length}</strong> 篇文章</span>
-        <span>已發布 <strong className="text-emerald-600">{posts.filter(p => p.status === 'published').length}</strong></span>
-        <span>草稿 <strong className="text-amber-600">{posts.filter(p => p.status === 'draft').length}</strong></span>
-      </div>
+      {/* Stats Bar（載入失敗時隱藏，避免顯示誤導的 0 篇） */}
+      {!loadError && (
+        <div className="flex gap-6 text-sm text-gray-500">
+          <span>共 <strong className="text-slate-900">{posts.length}</strong> 篇文章</span>
+          <span>已發布 <strong className="text-emerald-600">{posts.filter(p => p.status === 'published').length}</strong></span>
+          <span>草稿 <strong className="text-amber-600">{posts.filter(p => p.status === 'draft').length}</strong></span>
+        </div>
+      )}
 
       {/* Posts Table */}
       {loading ? (
         <div className="text-center py-12 text-gray-400 text-sm">載入中…</div>
+      ) : loadError ? (
+        <div className="text-center py-16 bg-white border border-gray-100 rounded-2xl">
+          <FileText className="w-12 h-12 text-gray-200 mx-auto mb-3" />
+          <p className="text-gray-500 text-sm mb-4">載入失敗，請重試</p>
+          <button onClick={loadPosts}
+            className="inline-flex items-center gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-[#1E3A8A] transition-colors">
+            重試
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 bg-white border border-gray-100 rounded-2xl">
           <FileText className="w-12 h-12 text-gray-200 mx-auto mb-3" />
