@@ -3,7 +3,8 @@ build/
 dist/
 data/
 coverage/
-.claude/
+.claude/*
+!.claude/skills/
 .DS_Store
 *.log
 .env*
