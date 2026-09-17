@@ -49,6 +49,16 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   TrendingUp: <TrendingUp className="w-7 h-7" />,
 };
 
+/* ── Hero MV 輪播素材（唯夏 VXYA 原創 MV 靜音精華段，檔案在 public/videos/hero/）── */
+const HERO_VIDEOS = [
+  { src: '/videos/hero/sanshishu.mp4', title: '《三世書前世今生》' },
+  { src: '/videos/hero/sanshishu2.mp4', title: '《三世書前世今生》' },
+  { src: '/videos/hero/fushengmeng.mp4', title: '《浮生夢》' },
+  { src: '/videos/hero/wushuang.mp4', title: '《無雙》' },
+  { src: '/videos/hero/sanshishu3.mp4', title: '《三世書前世今生》' },
+];
+const HERO_POSTER = '/videos/hero/hero-poster.jpg';
+
 /* ── Animated Counter ───────────────────────────────────────────────────────── */
 function Counter({ to, suffix = '' }: { to: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -71,8 +81,11 @@ export default function Home() {
   const [email, setEmail] = useState('');
   const [leadName, setLeadName] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const heroRef = useRef<HTMLElement>(null);
+  const [activeMv, setActiveMv] = useState(0);
+  const heroVideoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const reducedMotion = useRef(
+    typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  ).current;
   const [content, setContent] = useState<Record<string, any>>({});
   const [apiTools, setApiTools] = useState<any[]>([]);
   const [latestPosts, setLatestPosts] = useState<any[]>([]);
@@ -129,20 +142,26 @@ export default function Home() {
   const guarantee = { ...DEFAULTS.guarantee, ...content.guarantee, items: content.guarantee?.items || DEFAULTS.guarantee.items };
   const stickyBar = { ...DEFAULTS.stickyBar, ...content.stickyBar };
 
-  /* Mouse tracking for hero gradient */
+  /* Hero MV 輪播：每 8 秒交叉淡切到下一支；使用者偏好減少動態時停用自動播放 */
   useEffect(() => {
-    const hero = heroRef.current;
-    if (!hero) return;
-    const onMove = (e: MouseEvent) => {
-      const rect = hero.getBoundingClientRect();
-      setMousePos({
-        x: ((e.clientX - rect.left) / rect.width) * 100,
-        y: ((e.clientY - rect.top) / rect.height) * 100,
-      });
-    };
-    hero.addEventListener('mousemove', onMove);
-    return () => hero.removeEventListener('mousemove', onMove);
-  }, []);
+    if (reducedMotion) return;
+    const id = setInterval(() => setActiveMv(i => (i + 1) % HERO_VIDEOS.length), 8000);
+    return () => clearInterval(id);
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const cur = heroVideoRefs.current[activeMv];
+    if (cur) {
+      try { cur.currentTime = 0; } catch { /* 尚未載入 metadata 時忽略 */ }
+      cur.play().catch(() => { /* 行動裝置省電模式可能擋 autoplay */ });
+    }
+    // 淡出動畫（1s）結束後再暫停其他影片，交叉期間兩支都在播
+    const t = setTimeout(() => {
+      heroVideoRefs.current.forEach((v, i) => { if (v && i !== activeMv) v.pause(); });
+    }, 1100);
+    return () => clearTimeout(t);
+  }, [activeMv, reducedMotion]);
 
   /* Email subscribe */
   const handleSubscribe = async (e: React.FormEvent) => {
@@ -235,120 +254,98 @@ export default function Home() {
         jsonLd={homeJsonLd}
       />
 
-      {/* ── Hero ─ Night Studio ───────────────────────────────────────────────── */}
+      {/* ── Hero ─ MV Cinema（唯夏原創 MV 靜音輪播為背景，uninn 式全幅影片牆）──── */}
       <section
-        ref={heroRef}
         aria-label="品牌主視覺"
-        className="relative pt-28 pb-24 lg:pt-36 lg:pb-32 px-6 overflow-hidden bg-[#0E0A1F] text-white"
+        className="relative min-h-[88vh] lg:min-h-[94vh] flex flex-col justify-center pt-28 pb-24 lg:pt-32 px-6 overflow-hidden bg-[#0E0A1F] text-white"
       >
-        {/* deep gradient wash */}
-        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_-10%,#2a1458_0%,#160F33_38%,#0E0A1F_75%)]" />
-        {/* faint grid */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:34px_34px] [mask-image:radial-gradient(80%_60%_at_50%_30%,black,transparent)]" />
-
-        {/* mouse-follow spotlight */}
-        <div
-          className="absolute inset-0 pointer-events-none transition-opacity duration-300"
-          style={{
-            background: `radial-gradient(600px circle at ${mousePos.x}% ${mousePos.y}%, rgba(168,85,247,0.22) 0%, rgba(217,70,239,0.12) 40%, transparent 70%)`,
-          }}
-        />
-
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-[600px] pointer-events-none">
-          <motion.div animate={{ scale: [1,1.1,1], opacity:[0.4,0.65,0.4], x:[-50,50,-50] }} transition={{ duration: 10, repeat: Infinity, ease:'easeInOut' }}
-            className="absolute top-0 left-0 w-96 h-96 bg-violet-600/40 rounded-full blur-3xl mix-blend-screen" />
-          <motion.div animate={{ scale: [1,1.2,1], opacity:[0.3,0.55,0.3], x:[50,-50,50] }} transition={{ duration: 12, repeat: Infinity, ease:'easeInOut', delay:1 }}
-            className="absolute top-20 right-0 w-[30rem] h-[30rem] bg-fuchsia-600/35 rounded-full blur-3xl mix-blend-screen" />
+        {/* MV 影片輪播層 */}
+        <div className="absolute inset-0" aria-hidden="true">
+          {HERO_VIDEOS.map((v, i) => (
+            <video
+              key={v.src}
+              ref={el => { heroVideoRefs.current[i] = el; }}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${i === activeMv ? 'opacity-100' : 'opacity-0'}`}
+              src={v.src}
+              poster={i === 0 ? HERO_POSTER : undefined}
+              muted
+              loop
+              playsInline
+              autoPlay={i === 0 && !reducedMotion}
+              preload={i === 0 ? 'auto' : 'metadata'}
+              tabIndex={-1}
+            />
+          ))}
+          {/* 壓字漸層：整體壓暗 + 四周暗角 + 上下收邊，維持標題可讀性 */}
+          <div className="absolute inset-0 bg-[#0E0A1F]/40" />
+          <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_45%,transparent_0%,rgba(14,10,31,0.62)_100%)]" />
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#0E0A1F]/85 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0E0A1F] via-[#0E0A1F]/55 to-transparent" />
         </div>
 
         <style>{`
           @keyframes heroFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes heroScaleIn { from { opacity: 0; transform: scale(0.85) translateX(40px); } to { opacity: 1; transform: scale(1) translateX(0); } }
           @keyframes heroUnderline { from { transform: scaleX(0) rotate(-1deg); } to { transform: scaleX(1) rotate(-1deg); } }
-          @keyframes heroBadgeBounce { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-5px); } }
           .hero-fade { animation: heroFadeIn 0.6s ease-out both; }
-          .hero-scale { animation: heroScaleIn 0.8s cubic-bezier(0.16,1,0.3,1) both; }
         `}</style>
 
-        <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-16 relative z-10">
-          {/* Left: Text Content */}
-          <div className="flex-1 flex flex-col items-center lg:items-start text-center lg:text-left">
-            <div className="hero-fade inline-flex items-center gap-2 border border-white/15 bg-white/10 backdrop-blur-md rounded-full px-5 py-2 text-xs font-bold tracking-wider text-slate-200 mb-8"
-              style={{ animationDelay: '0.1s' }}>
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-fuchsia-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-fuchsia-500" />
-              </span>
-              {hero.badgeText}
-            </div>
-
-            <h1 className="hero-fade text-4xl md:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight leading-[1.15] mb-8 text-white"
-              style={{ animationDelay: '0.25s' }}>
-              {titleLines.map((line: string, i: number) => (
-                <React.Fragment key={i}>
-                  {line}
-                  {i < titleLines.length - 1 && <br />}
-                </React.Fragment>
-              ))}
-              <span className="relative whitespace-nowrap inline-block mt-2 md:mt-0 ml-2">
-                <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-fuchsia-400">{highlightText}</span>
-                <span className="absolute bottom-2 left-0 w-full h-3 md:h-4 bg-fuchsia-500/30 -z-10 origin-left"
-                  style={{ animation: 'heroUnderline 0.8s ease-out 0.8s both' }} />
-              </span>
-            </h1>
-
-            <p className="hero-fade text-lg md:text-xl text-slate-300 mb-10 max-w-2xl leading-relaxed font-medium"
-              style={{ animationDelay: '0.4s' }}>
-              {hero.subtitle}
-            </p>
-
-            <div className="hero-fade flex flex-wrap justify-center lg:justify-start gap-4 items-center"
-              style={{ animationDelay: '0.55s' }}>
-              <a href="#lead-magnet" className="group bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white px-8 py-4 rounded-full font-semibold flex items-center gap-2 shadow-lg shadow-fuchsia-500/25 hover:shadow-xl hover:shadow-fuchsia-500/40 hover:-translate-y-1 transition-all duration-300">
-                {hero.ctaText} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </a>
-              <a href="#works" className="bg-white/10 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-full font-medium flex items-center gap-2 hover:bg-white/15 hover:-translate-y-1 transition-all duration-300">
-                <Play className="w-4 h-4 fill-current text-fuchsia-300" /> {hero.ctaSecondary}
-              </a>
-            </div>
+        <div className="max-w-4xl mx-auto flex flex-col items-center text-center relative z-10">
+          <div className="hero-fade inline-flex items-center gap-2 border border-white/15 bg-white/10 backdrop-blur-md rounded-full px-5 py-2 text-xs font-bold tracking-wider text-slate-200 mb-8"
+            style={{ animationDelay: '0.1s' }}>
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-fuchsia-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-fuchsia-500" />
+            </span>
+            {hero.badgeText}
           </div>
 
-          {/* Right: Profile Photo (spotlight) */}
-          <div className="hero-scale relative shrink-0 order-first lg:order-last" style={{ animationDelay: '0.3s' }}>
-            <div className="relative w-64 h-64 md:w-72 md:h-72 lg:w-80 lg:h-80">
-              {/* Decorative glow */}
-              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-violet-500/40 to-fuchsia-500/40 blur-3xl scale-125" />
-              {/* Gradient ring */}
-              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500 p-[3px] shadow-2xl shadow-fuchsia-500/30">
-                <div className="w-full h-full rounded-full overflow-hidden bg-[#160F33]">
-                  <img
-                    src="/images/hero-profile.jpg"
-                    alt="老J — AI 音樂頻道變現實戰家"
-                    className="w-full h-full object-cover object-top scale-110"
-                    loading="eager"
-                  />
-                </div>
-              </div>
-              {/* Floating accent badge — 僅在有文字時顯示，避免空白點 */}
-              {hero.photoBadge && (
-              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-white shadow-lg rounded-2xl px-4 py-2 border border-white/10 whitespace-nowrap"
-                style={{ animation: 'heroBadgeBounce 3s ease-in-out infinite' }}>
-                <span className="text-sm font-bold text-slate-900">{hero.photoBadge}</span>
-              </div>
-              )}
-            </div>
+          <h1 className="hero-fade text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] mb-8 text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.45)]"
+            style={{ animationDelay: '0.25s' }}>
+            {titleLines.map((line: string, i: number) => (
+              <React.Fragment key={i}>
+                {line}
+                {i < titleLines.length - 1 && <br />}
+              </React.Fragment>
+            ))}
+            <span className="relative whitespace-nowrap inline-block mt-2 md:mt-0 ml-2">
+              <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-violet-300 to-fuchsia-300">{highlightText}</span>
+              <span className="absolute bottom-2 left-0 w-full h-3 md:h-4 bg-fuchsia-500/40 -z-10 origin-left"
+                style={{ animation: 'heroUnderline 0.8s ease-out 0.8s both' }} />
+            </span>
+          </h1>
+
+          <p className="hero-fade text-lg md:text-xl text-slate-200 mb-10 max-w-2xl leading-relaxed font-medium [text-shadow:0_1px_12px_rgba(0,0,0,0.5)]"
+            style={{ animationDelay: '0.4s' }}>
+            {hero.subtitle}
+          </p>
+
+          <div className="hero-fade flex flex-wrap justify-center gap-4 items-center"
+            style={{ animationDelay: '0.55s' }}>
+            <a href="#lead-magnet" className="group bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white px-8 py-4 rounded-full font-semibold flex items-center gap-2 shadow-lg shadow-fuchsia-500/25 hover:shadow-xl hover:shadow-fuchsia-500/40 hover:-translate-y-1 transition-all duration-300">
+              {hero.ctaText} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </a>
+            <a href="#works" className="bg-white/10 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-full font-medium flex items-center gap-2 hover:bg-white/15 hover:-translate-y-1 transition-all duration-300">
+              <Play className="w-4 h-4 fill-current text-fuchsia-300" /> {hero.ctaSecondary}
+            </a>
+          </div>
+
+          <div className="hero-fade mt-10 lg:mt-12 flex flex-wrap justify-center gap-x-8 gap-y-2 text-xs text-slate-300 font-medium"
+            style={{ animationDelay: '1s' }}>
+            {trustBadges.map((t: string) => (
+              <span key={t}>{t}</span>
+            ))}
           </div>
         </div>
 
-        <div className="hero-fade relative z-10 mt-10 lg:mt-12 flex flex-wrap justify-center gap-x-8 gap-y-2 text-xs text-slate-400 font-medium"
-          style={{ animationDelay: '1s' }}>
-          {trustBadges.map((t: string) => (
-            <span key={t}>{t}</span>
-          ))}
-        </div>
+        {/* 正在播放的 MV 名稱（桌機顯示，連到作品區） */}
+        <a href="#works"
+          className="absolute bottom-7 right-6 md:right-10 z-10 hidden sm:flex items-center gap-2 text-[11px] md:text-xs text-white/60 hover:text-white/90 font-medium tracking-wider transition-colors">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-fuchsia-400 animate-pulse" />
+          正在播放｜唯夏 VXYA 原創 MV {HERO_VIDEOS[activeMv].title}
+        </a>
 
         {/* Equalizer motif */}
-        <div className="absolute bottom-0 left-0 right-0 flex items-end justify-center gap-1 h-20 opacity-30 pointer-events-none" aria-hidden="true">
+        <div className="absolute bottom-0 left-0 right-0 flex items-end justify-center gap-1 h-20 opacity-25 pointer-events-none" aria-hidden="true">
           {Array.from({ length: 56 }).map((_, i) => (
             <span
               key={i}
