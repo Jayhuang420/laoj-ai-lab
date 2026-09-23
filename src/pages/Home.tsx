@@ -49,9 +49,10 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   TrendingUp: <TrendingUp className="w-7 h-7" />,
 };
 
-/* ── Hero MV 輪播素材（唯夏 VXYA 原創 MV 靜音精華段，檔案在 public/videos/hero/）── */
-const HERO_VIDEOS = [
-  { src: '/videos/hero/sanshishu.mp4', title: '《三世書前世今生》' },
+/* ── Hero MV 輪播素材（唯夏 VXYA 原創 MV 靜音精華段，檔案在 public/videos/hero/）
+   holdMs = 該支停留毫秒數（含 1s 淡出），未設定則用預設 8 秒 ── */
+const HERO_VIDEOS: { src: string; title: string; holdMs?: number }[] = [
+  { src: '/videos/hero/yiwuluanchangan.mp4', title: '《一舞亂長安》LIVE', holdMs: 29000 },
   { src: '/videos/hero/sanshishu2.mp4', title: '《三世書前世今生》' },
   { src: '/videos/hero/fushengmeng.mp4', title: '《浮生夢》' },
   { src: '/videos/hero/wushuang.mp4', title: '《無雙》' },
@@ -142,12 +143,14 @@ export default function Home() {
   const guarantee = { ...DEFAULTS.guarantee, ...content.guarantee, items: content.guarantee?.items || DEFAULTS.guarantee.items };
   const stickyBar = { ...DEFAULTS.stickyBar, ...content.stickyBar };
 
-  /* Hero MV 輪播：每 8 秒交叉淡切到下一支；使用者偏好減少動態時停用自動播放 */
+  /* Hero MV 輪播：每支停留 holdMs（預設 8 秒）後交叉淡切到下一支；
+     使用者偏好減少動態時停用自動播放 */
   useEffect(() => {
     if (reducedMotion) return;
-    const id = setInterval(() => setActiveMv(i => (i + 1) % HERO_VIDEOS.length), 8000);
-    return () => clearInterval(id);
-  }, [reducedMotion]);
+    const holdMs = HERO_VIDEOS[activeMv].holdMs ?? 8000;
+    const id = setTimeout(() => setActiveMv(i => (i + 1) % HERO_VIDEOS.length), holdMs);
+    return () => clearTimeout(id);
+  }, [activeMv, reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion) return;
