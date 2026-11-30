@@ -29,10 +29,14 @@ function ToolForm({ initial, onSave, onCancel }: { initial?: Partial<Tool>; onSa
         </div>
         <div>
           <label className="text-xs font-semibold text-gray-500 mb-1 block">分類</label>
-          <select value={form.category} onChange={e => set('category', e.target.value)}
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-slate-400 bg-white">
-            {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-          </select>
+          {/* 可從既有分類挑選，也可直接輸入新分類（工具頁的分類篩選會自動出現） */}
+          <input list="tool-category-options" value={form.category} onChange={e => set('category', e.target.value)}
+            onBlur={e => { if (!e.target.value.trim()) set('category', '其他'); }}
+            placeholder="選一個或直接輸入新分類"
+            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-slate-400 bg-white" />
+          <datalist id="tool-category-options">
+            {CATEGORIES.map(c => <option key={c} value={c} />)}
+          </datalist>
         </div>
         <div>
           <label className="text-xs font-semibold text-gray-500 mb-1 block">圖示</label>

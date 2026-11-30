@@ -365,11 +365,16 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
               <label className="text-xs font-semibold text-gray-500 mb-2 flex items-center gap-1.5">
                 <Folder className="w-3.5 h-3.5" /> 分類
               </label>
-              <select value={editing.category}
+              {/* 可從既有分類挑選，也可直接輸入新分類（前台篩選會自動出現新分類） */}
+              <input list="blog-category-options" value={editing.category}
                 onChange={e => setEditing({ ...editing, category: e.target.value })}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-slate-400">
-                {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+                onBlur={e => { if (!e.target.value.trim()) setEditing({ ...editing, category: '一般' }); }}
+                placeholder="選一個或直接輸入新分類"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-slate-400" />
+              <datalist id="blog-category-options">
+                {Array.from(new Set([...CATEGORIES, ...posts.map(p => p.category).filter(Boolean)])).map(c => <option key={c} value={c} />)}
+              </datalist>
+              <p className="text-[11px] text-gray-400 mt-1.5">可直接輸入新分類；部落格頁的分類篩選會自動出現</p>
             </div>
 
             {/* Tags */}
