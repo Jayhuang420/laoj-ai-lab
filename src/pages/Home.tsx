@@ -43,6 +43,10 @@ const TOOL_ICON_MAP: Record<string, React.ReactNode> = {
 
 /* 首頁區塊預設值已抽離至 ../content/homeDefaults（與後台共用）*/
 
+/* 依項目數決定欄數（後台可自由增減項目） */
+const MD_COLS: Record<number, string> = { 1: 'md:grid-cols-1 max-w-md mx-auto w-full', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-2 lg:grid-cols-4' };
+const SM_COLS: Record<number, string> = { 1: 'sm:grid-cols-1 max-w-md', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' };
+
 const ICON_MAP: Record<string, React.ReactNode> = {
   Target: <Target className="w-7 h-7" />,
   Cpu: <Cpu className="w-7 h-7" />,
@@ -364,12 +368,14 @@ export default function Home() {
       </section>
 
       {/* ── 痛點 / 適合誰 ─────────────────────────────────────────────────────── */}
+      {(painPoints.pains.length > 0 || painPoints.fits.length > 0) && (
       <section aria-labelledby="fit-title" className="py-16 px-6 max-w-5xl mx-auto">
         <div className="text-center mb-10">
           <p className="text-xs font-bold tracking-widest text-fuchsia-600 uppercase mb-2">{painPoints.label}</p>
           <h2 id="fit-title" className="text-2xl md:text-3xl font-bold tracking-tight">{painPoints.sectionTitle}</h2>
         </div>
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className={`grid gap-6 ${painPoints.pains.length > 0 && painPoints.fits.length > 0 ? 'md:grid-cols-2' : 'max-w-2xl mx-auto'}`}>
+          {painPoints.pains.length > 0 && (
           <div className="rounded-2xl border border-gray-100 bg-white p-7 shadow-sm">
             <div className="text-sm font-bold text-slate-400 mb-4">{painPoints.painsTitle}</div>
             <ul className="space-y-3 text-[15px] text-slate-700 leading-relaxed">
@@ -378,6 +384,8 @@ export default function Home() {
               ))}
             </ul>
           </div>
+          )}
+          {painPoints.fits.length > 0 && (
           <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-fuchsia-50 p-7">
             <div className="text-sm font-bold text-violet-600 mb-4">{painPoints.fitTitle}</div>
             <ul className="space-y-3 text-[15px] text-slate-700 leading-relaxed">
@@ -386,10 +394,13 @@ export default function Home() {
               ))}
             </ul>
           </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* ── Works Wall ─ continues night studio ───────────────────────────────── */}
+      {(!!works.featuredId || works.items.length > 0) && (
       <section id="works" aria-labelledby="works-title" className="relative bg-[#0E0A1F] text-white px-6 py-16 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(90%_60%_at_50%_0%,#1d1240_0%,#0E0A1F_70%)]" />
         <div className="relative z-10 max-w-6xl mx-auto">
@@ -400,6 +411,7 @@ export default function Home() {
           </motion.div>
 
           {/* Featured player */}
+          {works.featuredId && (
           <motion.div {...fadeInUp} className="max-w-3xl mx-auto mb-8">
             <div className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-fuchsia-900/30 aspect-video bg-black">
               <iframe
@@ -413,8 +425,10 @@ export default function Home() {
             </div>
             <p className="text-center text-sm text-slate-400 mt-3">{works.featuredTitle}</p>
           </motion.div>
+          )}
 
           {/* Cover grid */}
+          {works.items.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             {works.items.map((w: any, i: number) => (
               <motion.a
@@ -442,10 +456,13 @@ export default function Home() {
               </motion.a>
             ))}
           </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* ── 唯夏 VXYA 作品展示 ──────────────────────────────────────────────── */}
+      {(vxyaWorks.hotVideos.length > 0 || vxyaWorks.hotMVs.length > 0 || vxyaWorks.streams.length > 0) && (
       <section id="vxya-works" aria-label="唯夏 VXYA 作品展示" className="scroll-mt-24 py-12 px-6 max-w-6xl mx-auto space-y-16">
         <motion.div {...fadeInUp} className="text-center">
           <p className="text-violet-500 text-xs font-bold tracking-widest uppercase mb-2">{vxyaWorks.label}</p>
@@ -454,6 +471,7 @@ export default function Home() {
         </motion.div>
 
         {/* 熱門影片 */}
+        {vxyaWorks.hotVideos.length > 0 && (
         <div>
           <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
             <Youtube className="w-5 h-5 text-red-500" />
@@ -461,8 +479,8 @@ export default function Home() {
             <span className="text-xs text-slate-400">{vxyaWorks.videosTag}</span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {vxyaWorks.hotVideos.map((v: any) => (
-              <a key={v.id} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
+            {vxyaWorks.hotVideos.map((v: any, i: number) => (
+              <a key={i} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
                 <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-200">
                   <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt={v.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/25 transition-colors">
@@ -475,8 +493,10 @@ export default function Home() {
             ))}
           </div>
         </div>
+        )}
 
         {/* 熱門 MV */}
+        {vxyaWorks.hotMVs.length > 0 && (
         <div>
           <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
             <Play className="w-5 h-5 text-[#6D28D9]" fill="currentColor" />
@@ -484,8 +504,8 @@ export default function Home() {
             <span className="text-xs text-slate-400">{vxyaWorks.mvsTag}</span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {vxyaWorks.hotMVs.map((v: any) => (
-              <a key={v.id} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
+            {vxyaWorks.hotMVs.map((v: any, i: number) => (
+              <a key={i} href={`https://youtu.be/${v.id}`} target="_blank" rel="noopener noreferrer" className="group block">
                 <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-200">
                   <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt={v.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/25 transition-colors">
@@ -497,8 +517,10 @@ export default function Home() {
             ))}
           </div>
         </div>
+        )}
 
         {/* 串流平台 */}
+        {vxyaWorks.streams.length > 0 && (
         <div>
           <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-5">
             <Music className="w-5 h-5 text-fuchsia-500" />
@@ -506,8 +528,8 @@ export default function Home() {
             <span className="text-xs text-slate-400">{vxyaWorks.streamsTag}</span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            {vxyaWorks.streams.map((s: any) => (
-              <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="group block rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 p-5 text-center text-white hover:shadow-xl hover:shadow-fuchsia-500/30 hover:-translate-y-1 transition-all duration-300">
+            {vxyaWorks.streams.map((s: any, i: number) => (
+              <a key={i} href={s.url} target="_blank" rel="noopener noreferrer" className="group block rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 p-5 text-center text-white hover:shadow-xl hover:shadow-fuchsia-500/30 hover:-translate-y-1 transition-all duration-300">
                 <Music className="w-7 h-7 mx-auto mb-2 opacity-90" />
                 <div className="font-bold text-lg mb-1">{s.title}</div>
                 <div className="text-xs text-white/85 flex items-center justify-center gap-1">串流收聽 <ArrowRight className="w-3 h-3" /></div>
@@ -515,9 +537,12 @@ export default function Home() {
             ))}
           </div>
         </div>
+        )}
       </section>
+      )}
 
       {/* ── Proof Channels ────────────────────────────────────────────────────── */}
+      {channels.items.length > 0 && (
       <section id="channels" aria-labelledby="channels-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-10 text-center">
           <p className="text-xs font-bold tracking-widest text-violet-600 uppercase mb-3">{channels.label}</p>
@@ -563,8 +588,10 @@ export default function Home() {
           ))}
         </div>
       </section>
+      )}
 
       {/* ── Student Results ───────────────────────────────────────────────────── */}
+      {students.items.length > 0 && (
       <section id="students" aria-labelledby="students-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-10 text-center">
           <p className="text-xs font-bold tracking-widest text-violet-600 uppercase mb-3">{students.label}</p>
@@ -608,8 +635,10 @@ export default function Home() {
           ※ 以上為實際學員頻道，成果因個人投入時間與執行程度而異，非保證收益。
         </motion.p>
       </section>
+      )}
 
       {/* ── How It Works ──────────────────────────────────────────────────────── */}
+      {howItWorks.steps.length > 0 && (
       <section aria-labelledby="how-it-works-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-10 text-center">
           <p className="text-xs font-bold tracking-widest text-violet-600 uppercase mb-3">{howItWorks.label}</p>
@@ -617,8 +646,11 @@ export default function Home() {
           <p className="text-gray-500 max-w-xl mx-auto">{howItWorks.sectionSubtitle}</p>
         </motion.div>
 
-        <div className="grid md:grid-cols-3 gap-8 relative">
-          <div className="hidden md:block absolute top-10 left-[calc(16.6%+2rem)] right-[calc(16.6%+2rem)] h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
+        <div className={`grid ${MD_COLS[Math.min(howItWorks.steps.length, 4)]} gap-8 relative`}>
+          {howItWorks.steps.length > 1 && howItWorks.steps.length <= 3 && (
+            <div className="hidden md:block absolute top-10 h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent"
+              style={{ left: `calc(${50 / howItWorks.steps.length}% + 2rem)`, right: `calc(${50 / howItWorks.steps.length}% + 2rem)` }} />
+          )}
           {howItWorks.steps.map((s: any, i: number) => (
             <motion.div key={i} {...fadeInUp} transition={{ duration: 0.55, delay: i * 0.12, ease:EASE }}
               className="relative flex flex-col items-center text-center p-8 rounded-3xl bg-white border border-gray-100 hover:border-slate-300 hover:shadow-md transition-all group">
@@ -632,8 +664,10 @@ export default function Home() {
           ))}
         </div>
       </section>
+      )}
 
       {/* ── Revenue Proof ─────────────────────────────────────────────────────── */}
+      {revenueProof.items.length > 0 && (
       <section id="revenue" aria-labelledby="revenue-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-10 text-center">
           <p className="text-xs font-bold tracking-widest text-fuchsia-600 uppercase mb-3">{revenueProof.label}</p>
@@ -657,6 +691,7 @@ export default function Home() {
         </div>
         <motion.p {...fadeInUp} className="text-center text-xs text-gray-400 mt-6 max-w-2xl mx-auto">{revenueProof.note}</motion.p>
       </section>
+      )}
 
       {/* ── Course Offer ──────────────────────────────────────────────────────── */}
       <section id="course" aria-labelledby="course-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
@@ -668,6 +703,7 @@ export default function Home() {
               <p className="text-amber-400 text-xs font-bold tracking-widest uppercase mb-3">{course.label}</p>
               <h2 id="course-title" className="text-3xl md:text-4xl font-bold tracking-tight mb-4">{course.sectionTitle}</h2>
               <p className="text-slate-300 leading-relaxed text-sm mb-6 max-w-xl">{course.sectionSubtitle}</p>
+              {course.features.length > 0 && (
               <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
                 {course.features.map((f: string, i: number) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-slate-200">
@@ -675,6 +711,7 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
+              )}
             </div>
             <div className="lg:w-72 shrink-0 flex flex-col justify-center">
               <div className="rounded-3xl bg-white/10 border border-white/15 backdrop-blur-sm p-7 text-center">
@@ -698,7 +735,8 @@ export default function Home() {
           <div className="text-xs font-bold tracking-widest text-emerald-600 uppercase mb-3">{guarantee.label}</div>
           <h2 id="guarantee-title" className="text-2xl md:text-3xl font-bold tracking-tight mb-3">{guarantee.sectionTitle}</h2>
           <p className="text-slate-600 leading-relaxed max-w-2xl mx-auto mb-8">{guarantee.subtitle}</p>
-          <div className="grid sm:grid-cols-3 gap-5 text-left max-w-3xl mx-auto">
+          {guarantee.items.length > 0 && (
+          <div className={`grid ${SM_COLS[Math.min(guarantee.items.length, 3)]} gap-5 text-left max-w-3xl mx-auto`}>
             {guarantee.items.map((it: any, i: number) => (
               <div key={i} className="bg-white rounded-2xl p-5 border border-emerald-100">
                 <div className="text-emerald-600 font-bold text-sm mb-1">{it.title}</div>
@@ -706,6 +744,7 @@ export default function Home() {
               </div>
             ))}
           </div>
+          )}
           <div className="mt-8">
             <a href="/#lead-magnet" className="inline-block bg-[#6D28D9] text-white font-bold text-sm px-7 py-3.5 rounded-full hover:bg-[#5b21b6] transition-colors">{guarantee.buttonText} &rarr;</a>
           </div>
@@ -725,6 +764,7 @@ export default function Home() {
             <p className="text-violet-400 text-xs font-bold tracking-widest uppercase mb-3">{leadMagnet.label}</p>
             <h2 className="text-3xl font-bold mb-4 tracking-tight text-white">{leadMagnet.title}</h2>
             <p className="text-slate-300 mb-5 leading-relaxed text-sm">{leadMagnet.subtitle}</p>
+            {leadMagnet.bullets.length > 0 && (
             <ul className="mb-7 space-y-2">
               {leadMagnet.bullets.map((b: string, i: number) => (
                 <li key={i} className="flex items-start gap-2 text-sm text-slate-200">
@@ -732,6 +772,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            )}
             <form onSubmit={handleSubscribe} aria-label="領取免費指南" className="space-y-3">
               <input
                 type="text"
@@ -796,12 +837,13 @@ export default function Home() {
       {/* 免費 AI 工具箱區塊已移除（依需求精簡首頁） */}
 
       {/* ── Stats ─────────────────────────────────────────────────────────────── */}
+      {statsData.items.length > 0 && (
       <section aria-labelledby="stats-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-10 text-center max-w-2xl mx-auto">
           <h2 id="stats-title" className="text-3xl font-bold tracking-tight mb-4">{statsData.sectionTitle}</h2>
           <p className="text-gray-500">{statsData.sectionSubtitle}</p>
         </motion.div>
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className={`grid ${MD_COLS[Math.min(statsData.items.length, 4)]} gap-8`}>
           {statsData.items.map((s: any, i: number) => (
             <motion.div key={i} {...fadeInUp} transition={{ delay: 0.1 * (i + 1) }}
               className="text-center p-8 rounded-3xl bg-white border border-gray-100 hover:border-slate-200 hover:shadow-sm transition-all group">
@@ -814,6 +856,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      )}
 
       {/* ── Collaboration CTA ─────────────────────────────────────────────────── */}
       <section aria-label="合作洽談" className="py-10 px-6 max-w-6xl mx-auto">
@@ -845,6 +888,7 @@ export default function Home() {
       </section>
 
       {/* ── FAQ ───────────────────────────────────────────────────────────────── */}
+      {faq.items.length > 0 && (
       <section id="faq" aria-labelledby="faq-title" className="py-14 px-6 max-w-3xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-8 text-center">
           <p className="text-xs font-bold tracking-widest text-violet-600 uppercase mb-3">{faq.label}</p>
@@ -863,6 +907,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      )}
 
       {/* ── CTA Banner ────────────────────────────────────────────────────────── */}
       <section aria-label="加入行動呼籲" className="py-10 px-6 max-w-6xl mx-auto mb-6">

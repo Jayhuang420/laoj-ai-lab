@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Save, Plus, Trash2, RefreshCw } from 'lucide-react';
+import { Save, RefreshCw } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { WORKS_DEFAULTS } from '../../content/worksDefaults';
+import {
+  inputCls, AddButton, ItemToolbar, ObjectListEditor, SelectField, moveItem, templateFor,
+} from './ListEditor';
 
 type SectionKey = keyof typeof WORKS_DEFAULTS;
 
@@ -11,53 +14,36 @@ const LABELS: Record<string, string> = {
   badge: '上方膠囊小標籤', title: '主標題', subtitle: '副標說明', primaryCtaText: '主按鈕文字', secondaryCtaText: '次按鈕文字',
   sectionTitle: '區塊標題', sectionTag: '區塊小字', channelUrl: '「看更多作品」頻道網址',
   items: '卡片', cat: '分類標籤', id: '影片 ID 或網址（貼整條也行，自動擷取）',
-  mode: '顯示模式（空=一般 / short=直式裁切 / blur=直式模糊填邊）', url: '連結（留空＝用影片 ID 連到 YouTube）',
+  mode: '顯示模式', url: '連結（留空＝用影片 ID 連到 YouTube）',
   eyebrow: '上方小標', sectionSubtitle: '區塊副標', offerText: '首批優惠文字（前後綴自動加）',
   noteCalc: '「報價怎麼算」說明', noteAddons: '「加值服務」說明', buttonText: '按鈕文字',
-  name: '分類名稱', desc: '分類描述', icon: '圖示（Film / Music / Sparkles / Clock）',
+  name: '分類名稱', desc: '分類描述', icon: '圖示',
   t: '方案名稱', d: '方案內容', p: '價格（如 6,000 起）',
 };
-const LONG = new Set(['subtitle', 'sectionSubtitle', 'desc', 'noteCalc', 'noteAddons', 'offerText', 'd', 'title']);
+const LONG = new Set(['subtitle', 'sectionSubtitle', 'desc', 'noteCalc', 'noteAddons', 'offerText', 'd']);
 const labelOf = (k: string) => LABELS[k] || k;
+
+/* 有固定選項的欄位（前台只認這些值） */
+const FIELD_OPTIONS: Record<string, { value: string; label: string }[]> = {
+  mode: [
+    { value: '', label: '一般（16:9 橫式）' },
+    { value: 'short', label: '直式影片・裁中段滿版' },
+    { value: 'blur', label: '直式影片・完整置中＋模糊底' },
+  ],
+  icon: [
+    { value: 'Film', label: '影片（Film）' },
+    { value: 'Music', label: '音樂（Music）' },
+    { value: 'Sparkles', label: '星光（Sparkles）' },
+    { value: 'Clock', label: '時鐘（Clock）' },
+  ],
+};
 
 /* 純量欄位 */
 function ScalarField({ fieldKey, value, onChange }: { fieldKey: string; value: any; onChange: (v: any) => void }) {
+  if (FIELD_OPTIONS[fieldKey]) return <SelectField value={value ?? ''} options={FIELD_OPTIONS[fieldKey]} onChange={onChange} />;
   return LONG.has(fieldKey)
-    ? <textarea value={value || ''} onChange={e => onChange(e.target.value)} rows={2}
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white resize-none focus:outline-none focus:border-slate-400" />
-    : <input value={value || ''} onChange={e => onChange(e.target.value)}
-        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-slate-400" />;
-}
-
-/* 物件陣列編輯器（卡片）— 欄位由資料自動推斷 */
-function ObjectListEditor({ label, list, onChange }: { label: string; list: any[]; onChange: (l: any[]) => void }) {
-  const sample = list[0] || {};
-  const addItem = () => {
-    const tmpl: any = {};
-    Object.keys(sample).forEach(k => { tmpl[k] = ''; });
-    onChange([...list, tmpl]);
-  };
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-gray-500">{label}（{list.length}）</label>
-        <button type="button" onClick={addItem} className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-medium"><Plus className="w-3.5 h-3.5" />新增卡片</button>
-      </div>
-      {list.map((item, idx) => (
-        <div key={idx} className="bg-slate-50 rounded-xl p-4 relative border border-gray-100">
-          <button type="button" onClick={() => onChange(list.filter((_, j) => j !== idx))} className="absolute top-3 right-3 text-gray-300 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
-          <div className="grid sm:grid-cols-2 gap-3 pr-6">
-            {Object.keys(item).map(k => (
-              <div key={k} className={LONG.has(k) ? 'sm:col-span-2' : ''}>
-                <label className="text-[11px] text-gray-500 mb-1 block">{labelOf(k)}</label>
-                <ScalarField fieldKey={k} value={item[k]} onChange={v => { const n = [...list]; n[idx] = { ...n[idx], [k]: v }; onChange(n); }} />
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+    ? <textarea value={value || ''} onChange={e => onChange(e.target.value)} rows={2} className={`${inputCls} resize-y`} />
+    : <input value={value || ''} onChange={e => onChange(e.target.value)} className={inputCls} />;
 }
 
 /* 通用區塊編輯器（Hero / 廣告 / MV / 虛擬人物 / CTA）*/
@@ -67,6 +53,7 @@ function GenericSectionEditor({ title, sectionKey, data, onSave }: {
   const [form, setForm] = useState<any>(data);
   useEffect(() => { setForm(data); }, [data]);
   const setKey = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }));
+  const defaults: any = WORKS_DEFAULTS[sectionKey];
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
@@ -74,7 +61,15 @@ function GenericSectionEditor({ title, sectionKey, data, onSave }: {
       {Object.keys(form || {}).map(k => {
         const v = form[k];
         if (Array.isArray(v)) {
-          return <ObjectListEditor key={k} label={labelOf(k)} list={v} onChange={l => setKey(k, l)} />;
+          return <ObjectListEditor key={k} label={labelOf(k)} list={v} onChange={l => setKey(k, l)}
+            template={templateFor(defaults?.[k], v)} addLabel="新增卡片"
+            itemTitle={it => it?.title || ''}
+            renderField={(fk, fv, set) => (
+              <>
+                <label className="text-[11px] text-gray-500 mb-1 block">{labelOf(fk)}</label>
+                <ScalarField fieldKey={fk} value={fv} onChange={set} />
+              </>
+            )} />;
         }
         return (
           <div key={k}>
@@ -93,7 +88,7 @@ function GenericSectionEditor({ title, sectionKey, data, onSave }: {
   );
 }
 
-/* 報價編輯器（巢狀：分類 → 級距）*/
+/* 報價編輯器（巢狀：分類 → 級距），分類與級距都能新增、刪除、上下移 */
 function PricingEditor({ data, onSave }: { data: any; onSave: (k: SectionKey, v: any) => void }) {
   const [form, setForm] = useState<any>(data);
   useEffect(() => { setForm(data); }, [data]);
@@ -105,13 +100,10 @@ function PricingEditor({ data, onSave }: { data: any; onSave: (k: SectionKey, v:
 
   const updateCat = (ci: number, k: string, v: any) => { const n = [...cats]; n[ci] = { ...n[ci], [k]: v }; setCats(n); };
   const addCat = () => setCats([...cats, { icon: 'Film', name: '', desc: '', tiers: [{ t: '', d: '', p: '' }] }]);
-  const removeCat = (ci: number) => setCats(cats.filter((_, i) => i !== ci));
+  const setTiers = (ci: number, tiers: any[]) => { const n = [...cats]; n[ci] = { ...n[ci], tiers }; setCats(n); };
   const updateTier = (ci: number, ti: number, k: string, v: any) => {
-    const n = [...cats]; const tiers = [...(n[ci].tiers || [])]; tiers[ti] = { ...tiers[ti], [k]: v };
-    n[ci] = { ...n[ci], tiers }; setCats(n);
+    const tiers = [...(cats[ci].tiers || [])]; tiers[ti] = { ...tiers[ti], [k]: v }; setTiers(ci, tiers);
   };
-  const addTier = (ci: number) => { const n = [...cats]; n[ci] = { ...n[ci], tiers: [...(n[ci].tiers || []), { t: '', d: '', p: '' }] }; setCats(n); };
-  const removeTier = (ci: number, ti: number) => { const n = [...cats]; n[ci] = { ...n[ci], tiers: (n[ci].tiers || []).filter((_: any, i: number) => i !== ti) }; setCats(n); };
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
@@ -125,12 +117,19 @@ function PricingEditor({ data, onSave }: { data: any; onSave: (k: SectionKey, v:
 
       <div className="flex items-center justify-between pt-2">
         <label className="text-xs font-semibold text-gray-500">報價分類（{cats.length}）</label>
-        <button type="button" onClick={addCat} className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-medium"><Plus className="w-3.5 h-3.5" />新增分類</button>
+        <AddButton onClick={addCat} label="新增分類" />
       </div>
+      {cats.length === 0 && (
+        <p className="text-xs text-gray-400 text-center py-3 border border-dashed border-gray-200 rounded-xl">目前沒有報價分類（前台不顯示價格卡片），按右上角「新增分類」加回來</p>
+      )}
       {cats.map((c, ci) => (
-        <div key={ci} className="bg-slate-50 rounded-xl p-4 relative border border-gray-100 space-y-3">
-          <button type="button" onClick={() => removeCat(ci)} className="absolute top-3 right-3 text-gray-300 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
-          <div className="grid sm:grid-cols-2 gap-3 pr-6">
+        <div key={ci} className="bg-slate-50 rounded-xl p-4 border border-gray-100 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-slate-600 truncate">{c.name || `第 ${ci + 1} 個分類`}</span>
+            <ItemToolbar index={ci} count={cats.length} onMove={to => setCats(moveItem(cats, ci, to))}
+              onRemove={() => setCats(cats.filter((_, i) => i !== ci))} />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] text-gray-500 mb-1 block">{labelOf('icon')}</label>
               <ScalarField fieldKey="icon" value={c.icon} onChange={v => updateCat(ci, 'icon', v)} />
@@ -148,17 +147,21 @@ function PricingEditor({ data, onSave }: { data: any; onSave: (k: SectionKey, v:
           <div className="space-y-2 border-t border-gray-200 pt-3">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-semibold text-gray-500">方案級距（{(c.tiers || []).length}）</label>
-              <button type="button" onClick={() => addTier(ci)} className="flex items-center gap-1 text-[11px] text-emerald-600 hover:text-emerald-700 font-medium"><Plus className="w-3 h-3" />新增級距</button>
+              <AddButton onClick={() => setTiers(ci, [...(c.tiers || []), { t: '', d: '', p: '' }])} label="新增級距" />
             </div>
             {(c.tiers || []).map((t: any, ti: number) => (
-              <div key={ti} className="bg-white rounded-lg p-3 relative border border-gray-100">
-                <button type="button" onClick={() => removeTier(ci, ti)} className="absolute top-2 right-2 text-gray-300 hover:text-red-500 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
-                <div className="grid sm:grid-cols-3 gap-2 pr-5">
+              <div key={ti} className="bg-white rounded-lg p-3 border border-gray-100 space-y-2">
+                <div className="flex justify-end">
+                  <ItemToolbar index={ti} count={(c.tiers || []).length}
+                    onMove={to => setTiers(ci, moveItem(c.tiers || [], ti, to))}
+                    onRemove={() => setTiers(ci, (c.tiers || []).filter((_: any, i: number) => i !== ti))} />
+                </div>
+                <div className="grid sm:grid-cols-3 gap-2">
                   <div>
                     <label className="text-[11px] text-gray-400 mb-1 block">{labelOf('t')}</label>
                     <ScalarField fieldKey="t" value={t.t} onChange={v => updateTier(ci, ti, 't', v)} />
                   </div>
-                  <div className="sm:col-span-1">
+                  <div className="sm:col-span-2">
                     <label className="text-[11px] text-gray-400 mb-1 block">{labelOf('p')}</label>
                     <ScalarField fieldKey="p" value={t.p} onChange={v => updateTier(ci, ti, 'p', v)} />
                   </div>
@@ -212,7 +215,7 @@ export default function WorksContentTab({ api }: { api: (path: string, opts?: Re
       <div className="flex justify-between items-center">
         <div>
           <h2 className="font-bold text-lg">作品展示頁管理</h2>
-          <p className="text-sm text-gray-400">修改 /works 頁的 Hero、作品卡片、服務報價與 CTA</p>
+          <p className="text-sm text-gray-400">每個清單都能新增、刪除、用 ↑↓ 調整順序；卡片刪光，前台那一塊會自動隱藏。改完按該區塊的「儲存」才會生效</p>
         </div>
         <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-slate-700 transition-colors">
           <RefreshCw className="w-3.5 h-3.5" /> 重新載入

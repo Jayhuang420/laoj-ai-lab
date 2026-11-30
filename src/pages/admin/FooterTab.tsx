@@ -1,24 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Save, Plus, Trash2, RefreshCw } from 'lucide-react';
+import { Save, RefreshCw } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { FOOTER_DEFAULTS, normalizeFooterUrl, type FooterData } from '../../content/footerDefaults';
+import { SOCIAL_OPTIONS, SocialIcon, detectPlatform } from '../../components/SocialIcon';
+import { inputCls, ObjectListEditor, SelectField } from './ListEditor';
 
-const DEFAULTS = {
-  brandName: '老 J AI 實驗室',
-  copyright: '© {year} Old J AI Lab. All rights reserved.',
-  links: [
-    { label: 'Twitter', url: 'https://twitter.com/laojailab' },
-    { label: 'YouTube', url: 'https://youtube.com/@laojailab' },
-    { label: 'Email', url: 'mailto:jshao0420@gmail.com' },
-    { label: '合作洽談', url: '/contact' },
-  ],
-};
+export type { FooterData };
 
-export type FooterData = typeof DEFAULTS;
+const LINK_TEMPLATE = { label: '', url: '', icon: '' };
 
 export default function FooterTab({ api }: { api: (path: string, opts?: RequestInit) => Promise<Response> }) {
   const { showToast } = useToast();
-  const [form, setForm] = useState(DEFAULTS);
+  const [form, setForm] = useState<FooterData>(FOOTER_DEFAULTS);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -26,7 +20,7 @@ export default function FooterTab({ api }: { api: (path: string, opts?: RequestI
       const res = await api('/api/content/footer');
       if (res.ok) {
         const json = await res.json();
-        if (json.main) setForm({ ...DEFAULTS, ...json.main });
+        if (json.main) setForm({ ...FOOTER_DEFAULTS, ...json.main });
       }
     } catch { /* ignore */ }
   }, [api]);
@@ -46,28 +40,14 @@ export default function FooterTab({ api }: { api: (path: string, opts?: RequestI
     setSaving(false);
   };
 
-  const updateLink = (idx: number, key: 'label' | 'url', value: string) => {
-    setForm(prev => {
-      const next = [...prev.links];
-      next[idx] = { ...next[idx], [key]: value };
-      return { ...prev, links: next };
-    });
-  };
-
-  const removeLink = (idx: number) => {
-    setForm(prev => ({ ...prev, links: prev.links.filter((_, i) => i !== idx) }));
-  };
-
-  const addLink = () => {
-    setForm(prev => ({ ...prev, links: [...prev.links, { label: '', url: '' }] }));
-  };
+  const FIELD_LABELS: Record<string, string> = { label: '名稱（滑鼠移上去會顯示）', url: '連結網址', icon: '顯示方式' };
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
           <h2 className="font-bold text-lg">頁尾管理</h2>
-          <p className="text-sm text-gray-400">修改網站底部的品牌名稱、版權宣告與社群連結</p>
+          <p className="text-sm text-gray-400">修改網站底部的品牌名稱、版權宣告與連結；社群連結會自動顯示成可點的圖示</p>
         </div>
         <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-slate-700 transition-colors">
           <RefreshCw className="w-3.5 h-3.5" /> 重新載入
@@ -80,54 +60,59 @@ export default function FooterTab({ api }: { api: (path: string, opts?: RequestI
 
         <div>
           <label className="text-xs font-semibold text-gray-500 mb-1 block">品牌名稱</label>
-          <input value={form.brandName} onChange={e => setForm(p => ({ ...p, brandName: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-slate-400 bg-white" />
+          <input value={form.brandName} onChange={e => setForm(p => ({ ...p, brandName: e.target.value }))} className={inputCls} />
         </div>
 
         <div>
           <label className="text-xs font-semibold text-gray-500 mb-1 block">
             版權宣告 <span className="text-gray-400 font-normal">（{'{year}'} 會自動替換為當前年份）</span>
           </label>
-          <input value={form.copyright} onChange={e => setForm(p => ({ ...p, copyright: e.target.value }))}
-            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-slate-400 bg-white" />
+          <input value={form.copyright} onChange={e => setForm(p => ({ ...p, copyright: e.target.value }))} className={inputCls} />
         </div>
       </div>
 
       {/* Links */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
-        <div className="flex items-center justify-between">
+        <div>
           <h3 className="font-bold text-sm">頁尾連結</h3>
-          <button onClick={addLink} className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-medium">
-            <Plus className="w-3.5 h-3.5" /> 新增連結
-          </button>
+          <p className="text-[11px] text-gray-400 mt-1">
+            Instagram、Facebook、Threads、YouTube、TikTok、X、LINE、Email 會依網址自動變成圖示，順序就是前台的排列順序；
+            站內頁面（如 /contact）顯示成文字。「隱私權政策」沒列的話前台會自動補在最後。
+          </p>
         </div>
+        <ObjectListEditor label="連結" list={form.links} addLabel="新增連結"
+          onChange={l => setForm(p => ({ ...p, links: l }))}
+          template={LINK_TEMPLATE}
+          itemTitle={it => {
+            const p = detectPlatform(normalizeFooterUrl(it?.url || ''), it?.icon);
+            return `${it?.label || '（未命名）'}・${p ? `圖示：${SOCIAL_OPTIONS.find(o => o.value === p)?.label || p}` : '文字連結'}`;
+          }}
+          renderField={(k, v, set) => (
+            <>
+              <label className="text-[11px] text-gray-500 mb-1 block">{FIELD_LABELS[k] || k}</label>
+              {k === 'icon'
+                ? <SelectField value={v ?? ''} options={SOCIAL_OPTIONS} onChange={set} />
+                : <input value={v ?? ''} onChange={e => set(e.target.value)} className={inputCls}
+                    placeholder={k === 'url' ? 'https://… 或 /contact 或 mailto:…' : '例如：Instagram'} />}
+            </>
+          )} />
 
-        {form.links.map((link, idx) => (
-          <div key={idx} className="bg-slate-50 rounded-xl p-4 relative border border-gray-100">
-            <button onClick={() => removeLink(idx)}
-              className="absolute top-3 right-3 text-gray-300 hover:text-red-500 transition-colors">
-              <Trash2 className="w-4 h-4" />
-            </button>
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-gray-500 mb-1 block">顯示文字</label>
-                <input value={link.label} onChange={e => updateLink(idx, 'label', e.target.value)}
-                  placeholder="例如：Twitter"
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-slate-400" />
-              </div>
-              <div>
-                <label className="text-xs text-gray-500 mb-1 block">連結網址</label>
-                <input value={link.url} onChange={e => updateLink(idx, 'url', e.target.value)}
-                  placeholder="https://… 或 /contact 或 mailto:…"
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-slate-400" />
-              </div>
-            </div>
+        {/* 預覽 */}
+        <div className="border-t border-gray-100 pt-4">
+          <p className="text-[11px] font-semibold text-gray-500 mb-2">前台預覽</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {form.links.map((l, i) => {
+              const p = detectPlatform(normalizeFooterUrl(l.url), l.icon);
+              return p ? (
+                <span key={i} title={l.label} className="w-10 h-10 rounded-full border border-gray-200 bg-white text-slate-600 flex items-center justify-center">
+                  <SocialIcon platform={p} className="w-[18px] h-[18px]" />
+                </span>
+              ) : (
+                <span key={i} className="text-sm font-medium text-gray-600 px-1">{l.label || '（未命名）'}</span>
+              );
+            })}
           </div>
-        ))}
-
-        {form.links.length === 0 && (
-          <p className="text-sm text-gray-400 text-center py-4">尚未新增任何連結</p>
-        )}
+        </div>
       </div>
 
       {/* Save */}

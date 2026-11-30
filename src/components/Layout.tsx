@@ -2,30 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { Menu, X, ChevronUp } from 'lucide-react';
-
-interface FooterLink { label: string; url: string }
-interface FooterData { brandName: string; copyright: string; links: FooterLink[] }
-
-/** 防呆：把「看起來像 email 卻沒加 mailto:」的網址自動補上 mailto:，
- *  避免後台填成裸 email 時被當成站內路由而出現 404。 */
-function normalizeFooterUrl(url: string): string {
-  const u = (url || '').trim();
-  if (!u) return '#';
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)) return `mailto:${u}`;
-  return u;
-}
-
-const FOOTER_DEFAULTS: FooterData = {
-  brandName: '老 J AI 實驗室',
-  copyright: '© {year} Old J AI Lab. All rights reserved.',
-  links: [
-    { label: 'Email', url: 'mailto:jshao0420@gmail.com' },
-    { label: '合作洽談', url: '/contact' },
-    { label: 'Threads', url: 'https://www.threads.com/@jay770420' },
-    { label: 'FB粉專《老J AI實驗室》', url: 'https://www.facebook.com/profile.php?id=61581582131837' },
-    { label: '隱私權政策', url: '/privacy' },
-  ],
-};
+import { FOOTER_DEFAULTS, normalizeFooterUrl, type FooterData, type FooterLink } from '../content/footerDefaults';
+import { SocialIcon, detectPlatform } from './SocialIcon';
 
 export default function Layout() {
   const location = useLocation();
@@ -178,31 +156,61 @@ export default function Layout() {
         </AnimatePresence>
       </main>
 
-      {/* Footer */}
-      <footer className="py-12 px-6 max-w-6xl mx-auto w-full border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-6 mt-auto">
-        <div className="font-bold tracking-tight">{footer.brandName}</div>
-        <p className="text-sm text-gray-500">
-          {footer.copyright.replace('{year}', String(new Date().getFullYear()))}
-        </p>
-        <nav aria-label="社群連結" className="flex gap-6 text-sm font-medium text-gray-600">
-          {footer.links.map((link, i) => {
-            const href = normalizeFooterUrl(link.url);
-            const isInternal = href.startsWith('/');
-            const isExternal = /^https?:\/\//.test(href);
-            return isInternal ? (
-              <Link key={i} to={href} className="hover:text-[#1A1A1A] transition-colors">
-                {link.label}
-              </Link>
-            ) : (
-              <a key={i} href={href}
-                {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${link.label}（在新視窗開啟）` } : {})}
-                className="hover:text-[#1A1A1A] transition-colors">
-                {link.label}
-              </a>
-            );
-          })}
-        </nav>
-      </footer>
+      {/* Footer：社群連結一律顯示成可點的圖示，其他（站內頁、隱私權）維持文字 */}
+      {(() => {
+        const items = (footer.links || [])
+          .filter(l => (l.url || '').trim() || (l.label || '').trim())
+          .map(l => ({ ...l, href: normalizeFooterUrl(l.url), platform: detectPlatform(normalizeFooterUrl(l.url), l.icon) }));
+        const socials = items.filter(l => l.platform);
+        const texts = items.filter(l => !l.platform);
+        return (
+          <footer className="py-12 px-6 max-w-6xl mx-auto w-full border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-6 mt-auto">
+            <div className="flex flex-col items-center md:items-start gap-1.5 text-center md:text-left">
+              <div className="font-bold tracking-tight">{footer.brandName}</div>
+              <p className="text-sm text-gray-500">
+                {footer.copyright.replace('{year}', String(new Date().getFullYear()))}
+              </p>
+            </div>
+            <div className="flex flex-col items-center md:items-end gap-4">
+              {socials.length > 0 && (
+                <nav aria-label="社群連結" className="flex flex-wrap justify-center md:justify-end gap-2.5">
+                  {socials.map((link, i) => {
+                    const isExternal = /^https?:\/\//.test(link.href);
+                    const name = link.label || link.platform!;
+                    return (
+                      <a key={i} href={link.href} title={name}
+                        aria-label={isExternal ? `${name}（在新視窗開啟）` : name}
+                        {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                        className="w-10 h-10 rounded-full border border-gray-200 bg-white text-slate-600 flex items-center justify-center hover:text-white hover:bg-[#6D28D9] hover:border-[#6D28D9] hover:-translate-y-0.5 transition-all duration-200">
+                        <SocialIcon platform={link.platform!} className="w-[18px] h-[18px]" />
+                      </a>
+                    );
+                  })}
+                </nav>
+              )}
+              {texts.length > 0 && (
+                <nav aria-label="頁尾連結" className="flex flex-wrap justify-center md:justify-end gap-x-6 gap-y-2 text-sm font-medium text-gray-600">
+                  {texts.map((link, i) => {
+                    const isInternal = link.href.startsWith('/');
+                    const isExternal = /^https?:\/\//.test(link.href);
+                    return isInternal ? (
+                      <Link key={i} to={link.href} className="hover:text-[#1A1A1A] transition-colors">
+                        {link.label}
+                      </Link>
+                    ) : (
+                      <a key={i} href={link.href}
+                        {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${link.label}（在新視窗開啟）` } : {})}
+                        className="hover:text-[#1A1A1A] transition-colors">
+                        {link.label}
+                      </a>
+                    );
+                  })}
+                </nav>
+              )}
+            </div>
+          </footer>
+        );
+      })()}
 
       {/* Scroll To Top */}
       <AnimatePresence>

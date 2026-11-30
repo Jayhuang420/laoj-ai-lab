@@ -65,6 +65,8 @@ export default function Works() {
   const virtual_ = { ...D.virtual, ...content.virtual, items: (content.virtual?.items || D.virtual.items).map((x: any) => ({ ...x, id: ytId(x.id) })) };
   const pricing = { ...D.pricing, ...content.pricing, categories: content.pricing?.categories || D.pricing.categories };
   const cta = { ...D.cta, ...content.cta };
+  const hasPricing = !!(pricing.eyebrow || pricing.sectionTitle || pricing.sectionSubtitle || pricing.offerText
+    || pricing.categories.length || pricing.noteCalc || pricing.noteAddons);
 
   return (
     <div className="pt-20 bg-[#FBFAFF] min-h-screen">
@@ -88,6 +90,7 @@ export default function Works() {
       </section>
 
       {/* 商業廣告 */}
+      {ads.items.length > 0 && (
       <section className="py-10 px-6 max-w-6xl mx-auto">
         <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-6">
           <Film className="w-5 h-5 text-[#6D28D9]" />
@@ -100,8 +103,10 @@ export default function Works() {
           ))}
         </div>
       </section>
+      )}
 
       {/* 音樂 MV */}
+      {mvs.items.length > 0 && (
       <section className="py-10 px-6 max-w-6xl mx-auto">
         <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-6">
           <Youtube className="w-5 h-5 text-red-500" />
@@ -117,8 +122,10 @@ export default function Works() {
           <a href={mvs.channelUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-[#6D28D9] font-semibold hover:underline inline-flex items-center gap-1">看更多作品 <ArrowRight className="w-4 h-4" /></a>
         </div>
       </section>
+      )}
 
       {/* 虛擬人物 */}
+      {virtual_.items.length > 0 && (
       <section className="py-10 px-6 max-w-6xl mx-auto">
         <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mb-6">
           <Sparkles className="w-5 h-5 text-fuchsia-500" />
@@ -131,14 +138,18 @@ export default function Works() {
           ))}
         </div>
       </section>
+      )}
 
-      {/* 服務與報價 */}
+      {/* 服務與報價（標題、分類卡片、說明各自有內容才顯示；全部清空則整塊隱藏）*/}
+      {hasPricing && (
       <section id="pricing" className="scroll-mt-24 py-12 px-6 max-w-6xl mx-auto">
-        <div className="text-center mb-10">
-          <p className="text-violet-500 text-xs font-bold tracking-widest uppercase mb-2">{pricing.eyebrow}</p>
-          <h2 className="text-2xl md:text-3xl font-bold tracking-tight">{pricing.sectionTitle}</h2>
-          <p className="text-slate-500 text-sm mt-3 max-w-2xl mx-auto leading-relaxed">{pricing.sectionSubtitle}</p>
-        </div>
+        {(pricing.eyebrow || pricing.sectionTitle || pricing.sectionSubtitle) && (
+          <div className="text-center mb-10">
+            {pricing.eyebrow && <p className="text-violet-500 text-xs font-bold tracking-widest uppercase mb-2">{pricing.eyebrow}</p>}
+            {pricing.sectionTitle && <h2 className="text-2xl md:text-3xl font-bold tracking-tight">{pricing.sectionTitle}</h2>}
+            {pricing.sectionSubtitle && <p className="text-slate-500 text-sm mt-3 max-w-2xl mx-auto leading-relaxed">{pricing.sectionSubtitle}</p>}
+          </div>
+        )}
         {pricing.offerText && (
           <div className="mb-8 rounded-2xl bg-gradient-to-r from-amber-50 to-violet-50 border border-amber-200 p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-3 justify-center text-center">
             <span className="text-lg">🎁</span>
@@ -148,6 +159,7 @@ export default function Works() {
             </p>
           </div>
         )}
+        {pricing.categories.length > 0 && (
         <div className="grid md:grid-cols-2 gap-5">
           {pricing.categories.map((s: any, i: number) => (
             <motion.div key={i} {...fadeInUp} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
@@ -170,11 +182,15 @@ export default function Works() {
             </motion.div>
           ))}
         </div>
-        <div className="mt-6 rounded-2xl bg-violet-50/60 border border-violet-100 p-5 text-sm text-slate-600 leading-relaxed space-y-2">
-          <p><span className="font-semibold text-slate-800">報價怎麼算：</span>{pricing.noteCalc}</p>
-          <p><span className="font-semibold text-slate-800">加值服務：</span>{pricing.noteAddons}</p>
-        </div>
+        )}
+        {(pricing.noteCalc || pricing.noteAddons) && (
+          <div className={`${pricing.categories.length > 0 ? 'mt-6 ' : ''}rounded-2xl bg-violet-50/60 border border-violet-100 p-5 text-sm text-slate-600 leading-relaxed space-y-2`}>
+            {pricing.noteCalc && <p><span className="font-semibold text-slate-800">報價怎麼算：</span>{pricing.noteCalc}</p>}
+            {pricing.noteAddons && <p><span className="font-semibold text-slate-800">加值服務：</span>{pricing.noteAddons}</p>}
+          </div>
+        )}
       </section>
+      )}
 
       {/* CTA */}
       <section className="py-12 px-6 max-w-5xl mx-auto">
