@@ -58,6 +58,8 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
   const [filterStatus, setFilterStatus] = useState<'all' | 'draft' | 'published'>('all');
   const [coverUploading, setCoverUploading] = useState(false);
   const [showCoverGen, setShowCoverGen] = useState(false);
+  // 第一次發布時要不要寄信通知全部訂閱者（預設寄）
+  const [notifyOnPublish, setNotifyOnPublish] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   /* ── Load Posts ─────────────────────────────────────────────────────────── */
@@ -91,11 +93,13 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
   const startCreate = () => {
     setEditing({ ...EMPTY_POST, id: 0, view_count: 0, created_at: '', updated_at: '', published_at: null } as BlogPost);
     setIsNew(true);
+    setNotifyOnPublish(true);
   };
 
   const startEdit = (post: BlogPost) => {
     setEditing({ ...post });
     setIsNew(false);
+    setNotifyOnPublish(true);
   };
 
   const cancelEdit = () => { setEditing(null); setIsNew(false); };
@@ -124,6 +128,7 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
         tags: parsedTags,
         status: editing.status,
         author: editing.author || '老J',
+        notify: notifyOnPublish,
       };
 
       // Debug: log content being saved
@@ -246,6 +251,12 @@ export default function BlogTab({ api }: { api: (path: string, opts?: RequestIni
             <ArrowLeft className="w-4 h-4" /> 返回文章列表
           </button>
           <div className="flex items-center gap-3">
+            {editing.status === 'published' && !editing.published_at && (
+              <label className="flex items-center gap-1.5 text-xs text-gray-600 select-none" title="第一次發布時，是否寄信通知全部訂閱者">
+                <input type="checkbox" checked={notifyOnPublish} onChange={e => setNotifyOnPublish(e.target.checked)} className="accent-slate-900" />
+                寄信通知訂閱者
+              </label>
+            )}
             <select
               value={editing.status}
               onChange={e => setEditing({ ...editing, status: e.target.value as 'draft' | 'published' })}

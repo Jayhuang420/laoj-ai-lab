@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import db from './db.js';
-import { sendEbookEmail, sendInquiryConfirmation, sendAdminNotification, sendNewPostNotification, sendBookingEmails } from './mailer.js';
+import { sendEbookEmail, sendInquiryConfirmation, sendAdminNotification, sendNewPostNotification, sendBookingEmails, sendDigestEmail, digestHtml, type DigestItem } from './mailer.js';
 import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionSubscriber, markNotionUnsubscribed, createNotionBooking } from './notion.js';
 import { notifyDiscordLead, notifyDiscordBooking } from './discord.js';
 import { generateSlots, isValidSlot, slotLabel, buildICS } from './booking.js';
@@ -292,6 +292,17 @@ app.get('/api/unsubscribe', (req, res) => {
   }
 });
 
+// ─── 寄信佇列：新文章通知與彙整信都排隊、一封一封寄 ────────────────────────────
+// 以前是迴圈同時送出，幾十封同時開 SMTP 連線，Gmail 可能擋掉一部分且不會重寄
+const MAIL_GAP_MS = 1200; // 每封間隔約 1.2 秒
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+let mailQueue: Promise<void> = Promise.resolve();
+function enqueueMailJob(name: string, job: () => Promise<void>): Promise<void> {
+  const run = mailQueue.then(job).catch(err => console.error(`[mail-queue] ${name} 失敗:`, err?.message || err));
+  mailQueue = run;
+  return run;
+}
+
 // ─── Notify Subscribers on New Post ──────────────────────────────────────────
 async function notifySubscribers(post: { title: string; slug: string; excerpt: string; cover_image: string; category: string; author: string }) {
   const subscribers = db.prepare('SELECT email FROM subscribers').all() as { email: string }[];
@@ -299,16 +310,25 @@ async function notifySubscribers(post: { title: string; slug: string; excerpt: s
   const appUrl = process.env.APP_URL || 'https://www.oldjailab.com';
   const postUrl = `${appUrl}/blog/${encodeURIComponent(post.slug)}`;
   console.log(`[notify] 推播新文章「${post.title}」給 ${subscribers.length} 位訂閱者…`);
+  let ok = 0, fail = 0;
   for (const sub of subscribers) {
-    sendNewPostNotification(sub.email, {
-      title: post.title,
-      excerpt: post.excerpt,
-      coverImage: post.cover_image,
-      postUrl,
-      category: post.category,
-      author: post.author || '老J',
-    }).catch(err => console.error(`[notify] 寄送失敗 ${sub.email}:`, err.message));
+    try {
+      await sendNewPostNotification(sub.email, {
+        title: post.title,
+        excerpt: post.excerpt,
+        coverImage: post.cover_image,
+        postUrl,
+        category: post.category,
+        author: post.author || '老J',
+      });
+      ok++;
+    } catch (err: any) {
+      fail++;
+      console.error(`[notify] 寄送失敗 ${sub.email}:`, err.message);
+    }
+    await sleep(MAIL_GAP_MS);
   }
+  console.log(`[notify] 「${post.title}」寄送完成：成功 ${ok}、失敗 ${fail}`);
 }
 
 // ─── Rate Limiter (in-memory) ─────────────────────────────────────────────
@@ -652,7 +672,7 @@ app.get('/api/admin/blog/:id', adminAuth, (req, res) => {
 });
 
 app.post('/api/admin/blog', adminAuth, (req, res) => {
-  const { title, slug, excerpt, content, cover_image, category, tags, status, author } = req.body ?? {};
+  const { title, slug, excerpt, content, cover_image, category, tags, status, author, notify } = req.body ?? {};
   if (!title) { res.status(400).json({ error: '文章標題為必填' }); return; }
   // slug \u4e00\u5f8b ASCII\uff08\u4e2d\u6587\u7db2\u5740\u5206\u4eab\u6642\u6703\u8b8a\u6210\u767e\u5206\u6bd4\u7de8\u78bc\u4e82\u78bc\uff0c\u4e5f\u4e0d\u5229 SEO\uff09
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -667,9 +687,10 @@ app.post('/api/admin/blog', adminAuth, (req, res) => {
       JSON.stringify(tags || []), status || 'draft', author || '老J', publishedAt);
     const post = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(result.lastInsertRowid) as any;
     res.json(post);
-    // 新文章直接發布時，通知所有訂閱者
+    // 新文章直接發布時，通知所有訂閱者（body.notify === false 時不寄）
     if (status === 'published' && post) {
-      notifySubscribers(post).catch(err => console.error('[notify] 推播失敗:', err.message));
+      if (notify === false) console.log(`[notify] 「${post.title}」發布時選擇不寄信`);
+      else enqueueMailJob('notify', () => notifySubscribers(post));
     }
   } catch (e: any) {
     if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -681,7 +702,7 @@ app.post('/api/admin/blog', adminAuth, (req, res) => {
 });
 
 app.put('/api/admin/blog/:id', adminAuth, (req, res) => {
-  const { title, slug, excerpt, content, cover_image, category, tags, status, author } = req.body ?? {};
+  const { title, slug, excerpt, content, cover_image, category, tags, status, author, notify } = req.body ?? {};
   const existing = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(req.params.id) as any;
   if (!existing) { res.status(404).json({ error: '找不到此文章。' }); return; }
   // slug 一律 ASCII；留空則沿用原 slug
@@ -704,9 +725,10 @@ app.put('/api/admin/blog/:id', adminAuth, (req, res) => {
     if (cleanSlug !== existing.slug) recordSlugChange(db, existing.slug, cleanSlug);
     const post = db.prepare('SELECT * FROM blog_posts WHERE id = ?').get(req.params.id) as any;
     res.json(post);
-    // 草稿 → 發布 時通知所有訂閱者
+    // 草稿 → 發布 時通知所有訂閱者（body.notify === false 時不寄）
     if (isFirstPublish && post) {
-      notifySubscribers(post).catch(err => console.error('[notify] 推播失敗:', err.message));
+      if (notify === false) console.log(`[notify] 「${post.title}」發布時選擇不寄信`);
+      else enqueueMailJob('notify', () => notifySubscribers(post));
     }
   } catch (e: any) {
     if (e.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -720,6 +742,73 @@ app.put('/api/admin/blog/:id', adminAuth, (req, res) => {
 app.delete('/api/admin/blog/:id', adminAuth, (req, res) => {
   db.prepare('DELETE FROM blog_posts WHERE id = ?').run(req.params.id);
   res.json({ success: true });
+});
+
+// ─── 彙整信：多篇文章合成一封寄給訂閱者 ──────────────────────────────────────
+// mode: preview＝只回傳內容（草稿也能預覽）；test＝只寄給 testTo；send＝寄給全部訂閱者（文章須都已發布）
+let digestRunning = false;
+app.post('/api/admin/blog/digest', adminAuth, async (req, res) => {
+  const { ids, subject, intro, mode, testTo } = req.body ?? {};
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 12) {
+    res.status(400).json({ error: '請提供 1–12 篇文章的 id。' }); return;
+  }
+  const stmtPostById = db.prepare('SELECT * FROM blog_posts WHERE id = ?');
+  const posts = ids.map((id: unknown) => stmtPostById.get(Number(id)) as any);
+  if (posts.some(p => !p)) { res.status(404).json({ error: '有文章 id 找不到。' }); return; }
+  const appUrl = (process.env.APP_URL || 'https://www.oldjailab.com').replace(/\/$/, '');
+  const items: DigestItem[] = posts.map(p => ({
+    title: p.title,
+    excerpt: p.excerpt || '',
+    coverImage: p.cover_image || '',
+    category: p.category || '',
+    postUrl: `${appUrl}/blog/${encodeURIComponent(p.slug)}`,
+  }));
+  const subj = String(subject || '').trim() || `📬 新文章 ${items.length} 篇 — 老 J AI 實驗室`;
+  const introText = String(intro || '');
+  const subscribers = db.prepare('SELECT email FROM subscribers').all() as { email: string }[];
+
+  if (mode === 'preview') {
+    res.json({
+      subject: subj,
+      html: digestHtml(items, introText, 'preview@example.com'),
+      recipients: subscribers.length,
+      unpublished: posts.filter(p => p.status !== 'published').map(p => p.id),
+    });
+    return;
+  }
+  if (posts.some(p => p.status !== 'published')) {
+    res.status(400).json({ error: '還有文章沒發布，先發布再寄彙整信。' }); return;
+  }
+  if (mode === 'test') {
+    const to = String(testTo || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { res.status(400).json({ error: '請提供測試收件信箱 testTo。' }); return; }
+    try {
+      await sendDigestEmail(to, subj, items, introText);
+      res.json({ success: true, sentTo: to });
+    } catch (e: any) {
+      res.status(500).json({ error: `測試信寄送失敗：${e.message}` });
+    }
+    return;
+  }
+  if (mode !== 'send') { res.status(400).json({ error: 'mode 只能是 preview、test 或 send。' }); return; }
+  if (digestRunning) { res.status(409).json({ error: '彙整信正在寄送中，請等寄完。' }); return; }
+  digestRunning = true;
+  res.json({ queued: subscribers.length, subject: subj });
+  enqueueMailJob('digest', async () => {
+    console.log(`[digest] 彙整信「${subj}」寄給 ${subscribers.length} 位訂閱者…`);
+    let ok = 0, fail = 0;
+    for (const sub of subscribers) {
+      try {
+        await sendDigestEmail(sub.email, subj, items, introText);
+        ok++;
+      } catch (err: any) {
+        fail++;
+        console.error(`[digest] 寄送失敗 ${sub.email}:`, err.message);
+      }
+      await sleep(MAIL_GAP_MS);
+    }
+    console.log(`[digest] 寄送完成：成功 ${ok}、失敗 ${fail}`);
+  }).finally(() => { digestRunning = false; });
 });
 
 // Blog cover image upload

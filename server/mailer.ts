@@ -546,6 +546,101 @@ export async function sendNewPostNotification(to: string, post: NewPostInfo): Pr
   console.log(`[mailer] 新文章通知已寄送至 ${to}`);
 }
 
+/* ── Digest Email（多篇文章彙整信）──────────────────────────────────────────── */
+export interface DigestItem {
+  title: string;
+  excerpt: string;
+  coverImage: string;
+  category: string;
+  postUrl: string;
+}
+
+const escHtml = (s: string) => String(s ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function digestHtml(items: DigestItem[], intro: string, email: string): string {
+  const appUrl = (process.env.APP_URL || 'https://www.oldjailab.com').replace(/\/$/, '');
+  const imgSrc = (src: string) => (/^https?:\/\//.test(src) ? src : `${appUrl}${src.startsWith('/') ? '' : '/'}${src}`);
+  const introHtml = (intro.trim() ? intro : `嗨！老 J 這次一口氣更新了 ${items.length} 篇文章 👇`)
+    .split(/\n+/).map(s => s.trim()).filter(Boolean)
+    .map(s => `<p style="font-size:15px;color:#374151;margin-bottom:12px;line-height:1.8;">${escHtml(s)}</p>`)
+    .join('\n    ');
+  const cards = items.map((p, i) => `
+    <div class="card" style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;margin-bottom:20px;background-color:#ffffff;">
+      ${p.coverImage ? `<a href="${escHtml(p.postUrl)}" style="text-decoration:none;"><img src="${escHtml(imgSrc(p.coverImage))}" alt="${escHtml(p.title)}" width="560" style="display:block;width:100%;height:auto;border:0;" /></a>` : ''}
+      <div style="padding:18px 20px 22px;">
+        ${p.category ? `<span class="cat-badge" style="display:inline-block;background:#dbeafe;color:#1e3a8a;font-size:11px;font-weight:600;padding:4px 12px;border-radius:100px;margin-bottom:10px;">${escHtml(p.category)}</span>` : ''}
+        <h2 style="font-size:18px;font-weight:800;color:#0f172a;line-height:1.45;margin-bottom:8px;"><a href="${escHtml(p.postUrl)}" style="color:#0f172a;text-decoration:none;">${i + 1}. ${escHtml(p.title)}</a></h2>
+        <p class="excerpt" style="font-size:14px;color:#64748b;line-height:1.8;margin-bottom:16px;">${escHtml(p.excerpt)}</p>
+        <a href="${escHtml(p.postUrl)}" style="display:inline-block;background:linear-gradient(135deg,#0f172a,#1e3a8a);background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13px;padding:11px 26px;border-radius:100px;text-decoration:none;">閱讀全文 →</a>
+      </div>
+    </div>`).join('');
+  return `<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="color-scheme" content="light"/><title>新文章彙整</title>
+<style>
+  :root{color-scheme:light;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#f0f4f8;font-family:'Helvetica Neue',Arial,'PingFang TC','Microsoft JhengHei',sans-serif;color:#1a1a1a;}
+  .wrap{max-width:640px;margin:32px auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 40px rgba(0,0,0,.08);}
+  @media(max-width:480px){.wrap{margin:0;border-radius:0;}.cover{padding:32px 20px !important;}.body{padding:24px 16px !important;}.footer{padding:20px !important;}}
+  @media(prefers-color-scheme:dark){
+    html,body{background-color:#f0f4f8 !important;color:#1a1a1a !important;}
+    .wrap,.card{background-color:#ffffff !important;}
+    .body{background-color:#ffffff !important;color:#374151 !important;}
+    .body p{color:#374151 !important;}
+    .excerpt{color:#64748b !important;}
+    .cat-badge{background-color:#dbeafe !important;color:#1e3a8a !important;}
+    .footer{background-color:#f8fafc !important;border-top-color:#e2e8f0 !important;}
+    .footer p{color:#94a3b8 !important;}
+    h2,h2 a{color:#0f172a !important;}
+  }
+</style></head><body bgcolor="#f0f4f8" style="margin:0;padding:0;background-color:#f0f4f8;">
+<div class="wrap" style="max-width:640px;margin:32px auto;background-color:#ffffff;border-radius:16px;overflow:hidden;">
+
+  <!-- Brand Header -->
+  <div class="cover" style="background:#ffffff;border-top:4px solid #1e3a8a;border-bottom:1px solid #e2e8f0;padding:40px;text-align:center;">
+    <div style="display:inline-block;background:#dbeafe;color:#1e3a8a;font-size:11px;font-weight:700;letter-spacing:2px;padding:6px 16px;border-radius:100px;margin-bottom:16px;">新文章 ${items.length} 篇</div>
+    <h1 style="color:#0f172a;font-size:26px;font-weight:800;line-height:1.3;margin-bottom:8px;">老 J AI 實驗室</h1>
+    <p style="color:#475569;font-size:13px;">AI 自動化 · 工具實測 · 一人公司實戰</p>
+  </div>
+
+  <!-- Body -->
+  <div class="body" style="padding:32px 36px;background:#ffffff;">
+    ${introHtml}
+    <div style="height:12px;line-height:12px;">&nbsp;</div>
+    ${cards}
+  </div>
+
+  <!-- Footer -->
+  <div class="footer" style="background:#f8fafc;padding:24px 40px;text-align:center;border-top:1px solid #e2e8f0;">
+    <p style="font-size:11px;color:#94a3b8;line-height:1.8;">
+      你收到這封信，是因為你訂閱了 <a href="${appUrl}" style="color:#60a5fa;text-decoration:none;">老 J AI 實驗室</a> 的文章通知。<br/>
+      不想再收到？<a href="${escHtml(unsubUrl(email))}" style="color:#60a5fa;">取消訂閱</a><br/>
+      © ${new Date().getFullYear()} 老 J AI 實驗室 · 保留所有權利
+    </p>
+  </div>
+
+</div></body></html>`;
+}
+
+export async function sendDigestEmail(to: string, subject: string, items: DigestItem[], intro: string): Promise<void> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS ||
+      process.env.SMTP_USER === 'your@gmail.com') {
+    console.warn('[mailer] SMTP 未設定，跳過彙整信。');
+    return;
+  }
+  const fromName = process.env.SMTP_FROM_NAME || '老 J AI 實驗室';
+  await transporter.sendMail({
+    from: `"${fromName}" <${process.env.SMTP_USER}>`,
+    to,
+    subject,
+    html: digestHtml(items, intro, to),
+    headers: { 'List-Unsubscribe': `<${unsubUrl(to)}>` },
+  });
+  console.log(`[mailer] 彙整信已寄送至 ${to}`);
+}
+
 /* ── Ebook Email ──────────────────────────────────────────────────────────── */
 export async function sendEbookEmail(to: string, name?: string): Promise<void> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS ||
