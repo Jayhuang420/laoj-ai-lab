@@ -10,7 +10,7 @@ interface NotionStatus {
   bot: { name: string; workspace: string } | null;
   botError?: string;
   databases: { key: string; label: string; ok: boolean; title?: string; url?: string; error?: string }[];
-  subscribers: { local: number; notion?: number; missingInNotion?: number; notionActiveNotLocal?: number; error?: string };
+  subscribers: { local: number; notion?: number; sources?: Record<string, number>; missingInNotion?: number; siteNotLocal?: number; error?: string };
   inquiries: { local: number; unsynced: number };
 }
 interface NotionPage { id: string; title: string; url: string; icon: string; last_edited_time: string; in_database: boolean; }
@@ -129,9 +129,13 @@ export default function NotionTab({ api }: { api: Api }) {
               ? <p className="text-xs text-red-500 break-all">比對失敗：{status.subscribers.error}</p>
               : <ul className="text-sm text-gray-600 space-y-1">
                   <li>官網訂閱者：<b>{status.subscribers.local}</b> 位</li>
-                  <li>Notion 名單：<b>{status.subscribers.notion ?? '—'}</b> 筆</li>
+                  <li>Notion 名單：<b>{status.subscribers.notion ?? '—'}</b> 筆
+                    {status.subscribers.sources && (
+                      <span className="text-xs text-gray-400">（{Object.entries(status.subscribers.sources).map(([k, v]) => `${k} ${v}`).join('、')}）</span>
+                    )}
+                  </li>
                   <li>官網有、Notion 沒有：<b className={status.subscribers.missingInNotion ? 'text-amber-600' : ''}>{status.subscribers.missingInNotion ?? '—'}</b> 位</li>
-                  <li className="text-xs text-gray-400">Notion 有、官網沒有（可能已退訂或其他來源）：{status.subscribers.notionActiveNotLocal ?? '—'} 筆，只顯示不處理</li>
+                  <li className="text-xs text-gray-400">官網名單已經沒有（退訂或在後台刪除）、Notion 還沒標「退訂」的官網名單：{status.subscribers.siteNotLocal ?? '—'} 筆，只顯示不處理，需要的話到 Notion 手動改狀態</li>
                 </ul>}
             <button onClick={() => sync('subscribers')} disabled={!!busy || !status.subscribers.missingInNotion}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm bg-slate-900 text-white disabled:opacity-40">

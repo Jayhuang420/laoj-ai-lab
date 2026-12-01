@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import db from './db.js';
-import { getNotionClient, NOTION_DATABASES, queryAllPages, createNotionSubscriber, createNotionInquiry } from './notion.js';
+import { getNotionClient, NOTION_DATABASES, queryAllPages, dataSourceIdOf, createNotionSubscriber, createNotionInquiry } from './notion.js';
 import { slugifyAscii } from './slug-migration.js';
 import { sleep } from './mailQueue.js';
 
@@ -67,8 +67,26 @@ export function parsePageId(input: string): string {
   return `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
 }
 
+const normId = (id: unknown) => String(id || '').replace(/-/g, '').toLowerCase();
+// 名單資料庫裡「來源」是官網的值（同一個資料庫也有鈴聲工具寫進來的名單）
+const SITE_SOURCES = new Set(['官網免費指南', '部落格訂閱']);
+
 export function registerNotionAdminRoutes(app: Express, adminAuth: RequestHandler, uploadsDir: string) {
   const subsDb = NOTION_DATABASES.find(d => d.key === 'subscribers')?.id || '';
+
+  /** 三個名單資料庫（諮詢、訂閱、預約）的 database id 與 data source id：裡面的頁面是潛在客戶資料，不列在匯入清單 */
+  let leadParentIds: Set<string> | null = null;
+  async function getLeadParentIds(): Promise<Set<string>> {
+    if (leadParentIds) return leadParentIds;
+    const ids = new Set<string>();
+    for (const d of NOTION_DATABASES) {
+      if (!d.id) continue;
+      ids.add(normId(d.id));
+      try { ids.add(normId(await dataSourceIdOf(d.id))); } catch { /* 讀不到就只用 database id 比對 */ }
+    }
+    leadParentIds = ids;
+    return ids;
+  }
 
   /** 圖片轉存到 /uploads（Notion 上傳的圖片網址一小時後失效）；失敗就保留原網址 */
   async function rehostImage(url: string): Promise<string> {
@@ -192,17 +210,25 @@ export function registerNotionAdminRoutes(app: Express, adminAuth: RequestHandle
     }
     try {
       const pages = await queryAllPages(subsDb);
-      const notionEmails = new Map<string, string>();
+      const notionEmails = new Set<string>();
+      const sources: Record<string, number> = {};
+      const siteActive: string[] = []; // 來源是官網、狀態不是退訂的 email
       for (const p of pages) {
-        const em = p?.properties?.Email?.email;
-        if (em) notionEmails.set(String(em).toLowerCase(), p?.properties?.['狀態']?.select?.name || '');
+        const src = p?.properties?.['來源']?.select?.name || '（未填）';
+        sources[src] = (sources[src] || 0) + 1;
+        const em = String(p?.properties?.Email?.email || '').toLowerCase();
+        if (!em) continue;
+        notionEmails.add(em);
+        if (SITE_SOURCES.has(src) && p?.properties?.['狀態']?.select?.name !== '退訂') siteActive.push(em);
       }
       const localSet = new Set(localSubs.map(s => s.email.toLowerCase()));
       out.subscribers = {
         local: localSubs.length,
         notion: pages.length,
+        sources,
         missingInNotion: localSubs.filter(s => !notionEmails.has(s.email.toLowerCase())).length,
-        notionActiveNotLocal: [...notionEmails].filter(([em, st]) => !localSet.has(em) && st !== '退訂').length,
+        // 官網名單已經沒有（退訂或被後台刪除）、Notion 卻還沒標「退訂」的官網來源名單
+        siteNotLocal: siteActive.filter(em => !localSet.has(em)).length,
       };
     } catch (e: any) {
       out.subscribers = { local: localSubs.length, error: e?.message || String(e) };
@@ -268,13 +294,28 @@ export function registerNotionAdminRoutes(app: Express, adminAuth: RequestHandle
     if (!notion) { res.status(400).json({ error: 'Notion 沒有設定。' }); return; }
     try {
       const q = String(req.query.q || '').trim();
-      const r: any = await notion.search({
-        ...(q ? { query: q } : {}),
-        filter: { property: 'object', value: 'page' },
-        sort: { direction: 'descending', timestamp: 'last_edited_time' },
-        page_size: 30,
-      } as any);
-      res.json((r.results || []).map((p: any) => ({
+      const leadIds = await getLeadParentIds();
+      const found: any[] = [];
+      let cursor: string | undefined;
+      // 搜尋結果裡多半是名單資料庫的資料列，往後多翻幾頁，排除後最多回 30 個內容頁
+      for (let i = 0; i < 5 && found.length < 30; i++) {
+        const r: any = await notion.search({
+          ...(q ? { query: q } : {}),
+          filter: { property: 'object', value: 'page' },
+          sort: { direction: 'descending', timestamp: 'last_edited_time' },
+          page_size: 100,
+          ...(cursor ? { start_cursor: cursor } : {}),
+        } as any);
+        for (const p of r.results || []) {
+          const parentIds = [p.parent?.database_id, p.parent?.data_source_id].filter(Boolean).map(normId);
+          if (parentIds.some(id => leadIds.has(id))) continue;
+          found.push(p);
+          if (found.length >= 30) break;
+        }
+        if (!r.has_more) break;
+        cursor = r.next_cursor;
+      }
+      res.json(found.map((p: any) => ({
         id: p.id,
         title: pageTitle(p) || '未命名',
         url: p.url || '',
