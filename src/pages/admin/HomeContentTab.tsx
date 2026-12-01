@@ -14,7 +14,7 @@ const LABELS: Record<string, string> = {
   label: '小標籤', sectionTitle: '區塊標題', sectionSubtitle: '區塊副標題', subtitle: '副標題',
   title: '標題', titleHighlight: '標題亮點字', badgeText: '標章文字', photoBadge: '照片標章（留空即不顯示）',
   trustBadges: '信任標章', ctaText: '主按鈕文字', ctaSecondary: '次按鈕文字',
-  buttonText: '按鈕文字', linkText: '連結文字', boxTitle: '方塊標題', boxSubtitle: '方塊副標',
+  buttonText: '按鈕文字', linkText: '連結文字', boxTitle: '方塊標題（沒有封面圖時才顯示）', boxSubtitle: '方塊副標（沒有封面圖時才顯示）',
   privacyText: '隱私說明', painsTitle: '痛點欄標題', fitTitle: '適合欄標題', pains: '痛點清單', fits: '適合清單',
   features: '課程內容清單', bullets: '指南重點清單', items: '項目', steps: '步驟',
   priceLabel: '價格標籤', price: '價格', priceOriginal: '原價文字', priceNote: '價格備註', note: '備註',

@@ -815,7 +815,18 @@ export default function Home() {
               <Users className="w-4 h-4" /> 加入社群
             </a>
           </div>
-          <div className="w-full md:w-52 shrink-0 relative z-10">
+          <div className="w-full max-w-xs mx-auto md:mx-0 md:w-60 shrink-0 relative z-10">
+            {leadMagnet.cover ? (
+            <img
+              src={leadMagnet.cover}
+              alt={`${leadMagnet.title}封面`}
+              width={720}
+              height={900}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-auto rounded-2xl shadow-2xl shadow-black/30 rotate-2 hover:rotate-0 transition-transform duration-300"
+            />
+            ) : (
             <div className="aspect-[3/4] rounded-2xl bg-gradient-to-br from-white to-slate-100 shadow-2xl shadow-black/30 p-5 flex flex-col rotate-2 hover:rotate-0 transition-transform duration-300">
               <div className="text-[10px] font-extrabold text-fuchsia-600 tracking-widest mb-2">FREE PDF</div>
               <div className="font-bold text-slate-900 text-sm leading-snug mb-3">{leadMagnet.boxTitle}</div>
@@ -830,6 +841,7 @@ export default function Home() {
                 <BookOpen className="w-3 h-3" /> {leadMagnet.boxSubtitle}
               </div>
             </div>
+            )}
           </div>
         </motion.div>
       </section>

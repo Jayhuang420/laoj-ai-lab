@@ -231,6 +231,7 @@ export const DEFAULTS = {
       '90 天從 0 到開通 YouTube 營利的行動清單',
     ],
     buttonText: '免費寄給我',
+    cover: '/images/free-guide-cover.webp',
     boxTitle: 'AI 音樂變現指南',
     boxSubtitle: 'PDF 實戰手冊',
     privacyText: '承諾不發送垃圾郵件，隨時可取消訂閱。',
