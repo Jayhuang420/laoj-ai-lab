@@ -10,6 +10,7 @@ import { sendEbookEmail, sendInquiryConfirmation, sendAdminNotification, sendNew
 import { enqueueMailJob, sleep, MAIL_GAP_MS } from './mailQueue.js';
 import { registerNewsletterRoutes } from './newsletters.js';
 import { registerNotionAdminRoutes } from './notionAdmin.js';
+import { registerGa4Routes } from './ga4.js';
 import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionSubscriber, markNotionUnsubscribed, createNotionBooking } from './notion.js';
 import { notifyDiscordLead, notifyDiscordBooking } from './discord.js';
 import { generateSlots, isValidSlot, slotLabel, buildICS } from './booking.js';
@@ -806,6 +807,9 @@ app.post('/api/admin/blog/digest', adminAuth, async (req, res) => {
 // ─── 會員信件（審核後才寄）與 Notion 連動 ────────────────────────────────────
 registerNewsletterRoutes(app, adminAuth);
 registerNotionAdminRoutes(app, adminAuth, UPLOADS_DIR);
+
+// ─── 後台總覽：GA4 Data API（服務帳戶唯讀）＋官網經營數據 ────────────────────
+registerGa4Routes(app, adminAuth);
 
 // Blog cover image upload
 app.post('/api/admin/upload/blog-cover', adminAuth, (req, res) => {
