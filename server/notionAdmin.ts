@@ -309,6 +309,9 @@ export function registerNotionAdminRoutes(app: Express, adminAuth: RequestHandle
         for (const p of r.results || []) {
           const parentIds = [p.parent?.database_id, p.parent?.data_source_id].filter(Boolean).map(normId);
           if (parentIds.some(id => leadIds.has(id))) continue;
+          // 有 Email／電話欄位的是名單類資料列（其他名單資料庫也一樣），不是寫信、寫文章用的內容頁
+          const propTypes = Object.values(p.properties || {}).map((x: any) => x?.type);
+          if (propTypes.includes('email') || propTypes.includes('phone_number')) continue;
           found.push(p);
           if (found.length >= 30) break;
         }
@@ -343,8 +346,13 @@ export function registerNotionAdminRoutes(app: Express, adminAuth: RequestHandle
       const images: string[] = [];
       const dryRun = req.body?.dryRun === true;
       const html = await blocksToHtml(pageId, images, 0, !dryRun);
+      const empty = !html.replace(/<[^>]+>/g, '').trim() && images.length === 0;
       if (dryRun) {
-        res.json({ dryRun: true, target, title, html, images: images.length });
+        res.json({ dryRun: true, target, title, html, images: images.length, empty });
+        return;
+      }
+      if (empty) {
+        res.status(400).json({ error: '這個頁面沒有內文可以匯入（內容可能寫在資料庫欄位裡）。請把信件或文章寫在 Notion 頁面的本文，再匯入。' });
         return;
       }
 

@@ -161,7 +161,8 @@ export default function NotionTab({ api }: { api: Api }) {
         <div className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
           <div>
             <h3 className="font-bold text-sm">從 Notion 匯入</h3>
-            <p className="text-xs text-gray-400 mt-1">在 Notion 寫好頁面，匯入後只會建成「草稿」：信件要到「會員信件」審核才寄，網誌要到「部落格」自己發布。圖片會自動存到官網。頁面要先分享給官網的整合：Notion 頁面右上角 ⋯ → 連線（Connections）。</p>
+            <p className="text-xs text-gray-400 mt-1">把信或文章寫在 Notion 頁面的本文，匯入後只會建成「草稿」：信件要到「會員信件」審核才寄，網誌要到「部落格」自己發布。圖片會自動存到官網。</p>
+            <p className="text-xs text-gray-400 mt-1">建議在 Notion 開一個「官網信件與文章」頁面，右上角 ⋯ → 連線（Connections）加入整合「{status.bot?.name || '官網的整合'}」，之後在它底下開子頁面寫，就會出現在下面的清單。名單類資料（有 Email／電話欄位）不會列出來。</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             <input value={url} onChange={e => setUrl(e.target.value)} placeholder="貼上 Notion 頁面網址"
