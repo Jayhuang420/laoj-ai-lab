@@ -102,6 +102,39 @@ db.exec(`
     updated_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours')),
     published_at TEXT
   );
+
+  -- 會員信件（後台寫信或網誌彙整，老J 審核後才寄）
+  -- status: draft 草稿 → pending_review 已寄測試信、待審核 → sending 寄送中 → sent 已寄出；interrupted＝寄到一半伺服器重啟
+  CREATE TABLE IF NOT EXISTS newsletters (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject TEXT NOT NULL DEFAULT '',
+    intro TEXT NOT NULL DEFAULT '',
+    body_html TEXT NOT NULL DEFAULT '',
+    post_ids TEXT NOT NULL DEFAULT '[]',
+    source TEXT NOT NULL DEFAULT 'manual',
+    notion_page_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'draft',
+    test_sent_to TEXT NOT NULL DEFAULT '',
+    test_sent_at TEXT,
+    approved_at TEXT,
+    sent_at TEXT,
+    total INTEGER NOT NULL DEFAULT 0,
+    sent_ok INTEGER NOT NULL DEFAULT 0,
+    sent_fail INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
+  );
+
+  -- 每封會員信件的收件人清單（按下寄出當下的訂閱者快照），用來記錄成功／失敗與中斷後續寄
+  CREATE TABLE IF NOT EXISTS newsletter_sends (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    newsletter_id INTEGER NOT NULL,
+    email TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    error TEXT NOT NULL DEFAULT '',
+    sent_at TEXT,
+    UNIQUE(newsletter_id, email)
+  );
 `);
 
 // 既有 subscribers 表補上 name / phone 欄位（idempotent，欄位已存在則略過）

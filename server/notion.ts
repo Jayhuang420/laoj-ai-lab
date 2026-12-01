@@ -16,6 +16,45 @@ if (NOTION_TOKEN && NOTION_DB_ID) {
   console.warn('[notion] NOTION_TOKEN 或 NOTION_DB_ID 未設定，Notion 整合已停用。');
 }
 
+/** 給後台「Notion 連動」用：取得目前的 Notion 連線（沒設定就是 null） */
+export function getNotionClient(): Client | null {
+  return notion;
+}
+
+/** 官網會寫入的三個 Notion 資料庫 */
+export const NOTION_DATABASES: { key: string; label: string; id: string }[] = [
+  { key: 'inquiries', label: '合作諮詢', id: NOTION_DB_ID || '' },
+  { key: 'subscribers', label: '免費領取名單（訂閱者）', id: NOTION_SUBSCRIBERS_DB_ID },
+  { key: 'booking', label: '通話預約', id: NOTION_BOOKING_DB_ID },
+];
+
+// Notion API 2025-09-03 起，資料庫底下多一層「資料來源」，查詢要用 data source id（@notionhq/client v5 已移除 databases.query）
+const dataSourceCache = new Map<string, string>();
+export async function dataSourceIdOf(databaseId: string): Promise<string> {
+  if (!notion) throw new Error('Notion 未設定');
+  const cached = dataSourceCache.get(databaseId);
+  if (cached) return cached;
+  const db: any = await notion.databases.retrieve({ database_id: databaseId });
+  const id = db?.data_sources?.[0]?.id;
+  if (!id) throw new Error('找不到這個資料庫的資料來源');
+  dataSourceCache.set(databaseId, id);
+  return id;
+}
+
+/** 查出資料庫裡符合條件的全部頁面（自動翻頁） */
+export async function queryAllPages(databaseId: string, filter?: any): Promise<any[]> {
+  if (!notion) return [];
+  const data_source_id = await dataSourceIdOf(databaseId);
+  const out: any[] = [];
+  let cursor: string | undefined;
+  do {
+    const res: any = await notion.dataSources.query({ data_source_id, filter, start_cursor: cursor, page_size: 100 } as any);
+    out.push(...(res.results || []));
+    cursor = res.has_more ? res.next_cursor : undefined;
+  } while (cursor);
+  return out;
+}
+
 interface InquiryData {
   name: string;
   email: string;
@@ -145,12 +184,8 @@ export async function createNotionBooking(opts: { name: string; email: string; s
 export async function markNotionUnsubscribed(email: string): Promise<boolean> {
   if (!notion) return false;
   try {
-    const q = await notion.databases.query({
-      database_id: NOTION_SUBSCRIBERS_DB_ID,
-      filter: { property: 'Email', email: { equals: email } },
-      page_size: 5,
-    });
-    for (const pg of (q.results || [])) {
+    const pages = await queryAllPages(NOTION_SUBSCRIBERS_DB_ID, { property: 'Email', email: { equals: email } });
+    for (const pg of pages) {
       await notion.pages.update({ page_id: pg.id, properties: { '狀態': { select: { name: '退訂' } } } });
     }
     return true;

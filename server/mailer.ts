@@ -546,7 +546,7 @@ export async function sendNewPostNotification(to: string, post: NewPostInfo): Pr
   console.log(`[mailer] 新文章通知已寄送至 ${to}`);
 }
 
-/* ── Digest Email（多篇文章彙整信）──────────────────────────────────────────── */
+/* ── 彙整信／會員電子報（開場＋自訂內文＋文章卡片）──────────────────────────────── */
 export interface DigestItem {
   title: string;
   excerpt: string;
@@ -555,16 +555,78 @@ export interface DigestItem {
   postUrl: string;
 }
 
+/** 一封電子報的內容：開場文字、自訂內文（HTML）、文章卡片，三者都可以是空的 */
+export interface NewsletterContent {
+  intro: string;
+  bodyHtml: string;
+  items: DigestItem[];
+  badge?: string;   // 信件頂端的小標籤
+  title?: string;   // HTML <title>
+}
+
 const escHtml = (s: string) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/**
+ * 把後台編輯器或 Notion 轉出來的 HTML 整理成信件能用的樣子：
+ * 拿掉 script、iframe／影片改成「觀看影片」連結、相對網址改成絕對網址、常見標籤補行內樣式。
+ */
+export function emailBodyHtml(html: string, appUrl: string): string {
+  let h = String(html || '');
+  h = h.replace(/<script[\s\S]*?<\/script>/gi, '');
+  h = h.replace(/<iframe[^>]*\ssrc="([^"]+)"[^>]*>\s*<\/iframe>/gi, (_m: string, src: string) => {
+    const watch = src.replace(/youtube(?:-nocookie)?\.com\/embed\/([\w-]+).*/, 'youtube.com/watch?v=$1');
+    return `<p><a href="${watch}">▶ 觀看影片</a></p>`;
+  });
+  h = h.replace(/<video[^>]*\ssrc="([^"]+)"[^>]*>[\s\S]*?<\/video>/gi, (_m: string, src: string) => `<p><a href="${src}">▶ 觀看影片</a></p>`);
+  h = h.replace(/(\s(?:src|href))="\/(?!\/)/g, `$1="${appUrl}/`);
+  const styles: Record<string, string> = {
+    p: 'font-size:15px;color:#374151;line-height:1.8;margin:0 0 14px;',
+    h1: 'font-size:22px;font-weight:800;color:#0f172a;line-height:1.4;margin:24px 0 10px;',
+    h2: 'font-size:20px;font-weight:800;color:#0f172a;line-height:1.4;margin:22px 0 10px;',
+    h3: 'font-size:17px;font-weight:700;color:#0f172a;line-height:1.45;margin:18px 0 8px;',
+    ul: 'margin:0 0 14px;padding-left:22px;color:#374151;font-size:15px;line-height:1.8;',
+    ol: 'margin:0 0 14px;padding-left:22px;color:#374151;font-size:15px;line-height:1.8;',
+    li: 'margin:0 0 6px;',
+    blockquote: 'margin:0 0 14px;padding:10px 16px;border-left:4px solid #1e3a8a;background:#f1f5f9;color:#334155;',
+    img: 'display:block;max-width:100%;height:auto;border-radius:10px;margin:12px 0;',
+    a: 'color:#1e3a8a;text-decoration:underline;',
+    hr: 'border:0;border-top:1px solid #e2e8f0;margin:20px 0;',
+    pre: 'background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6;',
+    code: 'font-family:Consolas,Menlo,monospace;font-size:13px;',
+    table: 'border-collapse:collapse;width:100%;margin:0 0 14px;font-size:14px;',
+    th: 'border:1px solid #e2e8f0;padding:6px 8px;background:#f8fafc;text-align:left;',
+    td: 'border:1px solid #e2e8f0;padding:6px 8px;vertical-align:top;',
+  };
+  for (const [tag, style] of Object.entries(styles)) {
+    h = h.replace(new RegExp(`<${tag}(\\s[^>]*)?>`, 'gi'), (m: string, attrs: string = '') => {
+      if (/\sstyle=/i.test(attrs)) return m;
+      const selfClose = /\/\s*$/.test(attrs);
+      const a = attrs.replace(/\s*\/\s*$/, '');
+      return `<${tag}${a} style="${style}"${selfClose ? ' /' : ''}>`;
+    });
+  }
+  return h;
+}
+
+/** 多篇文章彙整信（沿用 newsletterHtml，輸出和 12/1 寄出的版本相同） */
 export function digestHtml(items: DigestItem[], intro: string, email: string): string {
+  return newsletterHtml({ intro, bodyHtml: '', items }, email);
+}
+
+export function newsletterHtml(c: NewsletterContent, email: string): string {
   const appUrl = (process.env.APP_URL || 'https://www.oldjailab.com').replace(/\/$/, '');
+  const items = c.items || [];
   const imgSrc = (src: string) => (/^https?:\/\//.test(src) ? src : `${appUrl}${src.startsWith('/') ? '' : '/'}${src}`);
-  const introHtml = (intro.trim() ? intro : `嗨！老 J 這次一口氣更新了 ${items.length} 篇文章 👇`)
+  const bodyHtml = String(c.bodyHtml || '').trim() ? emailBodyHtml(c.bodyHtml, appUrl) : '';
+  const introRaw = String(c.intro || '');
+  const introText = introRaw.trim() ? introRaw : (!bodyHtml && items.length ? `嗨！老 J 這次一口氣更新了 ${items.length} 篇文章 👇` : '');
+  const introHtml = introText
     .split(/\n+/).map(s => s.trim()).filter(Boolean)
     .map(s => `<p style="font-size:15px;color:#374151;margin-bottom:12px;line-height:1.8;">${escHtml(s)}</p>`)
     .join('\n    ');
+  const badge = c.badge ?? (items.length && !bodyHtml ? `新文章 ${items.length} 篇` : '會員電子報');
+  const title = c.title ?? '新文章彙整';
   const cards = items.map((p, i) => `
     <div class="card" style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;margin-bottom:20px;background-color:#ffffff;">
       ${p.coverImage ? `<a href="${escHtml(p.postUrl)}" style="text-decoration:none;"><img src="${escHtml(imgSrc(p.coverImage))}" alt="${escHtml(p.title)}" width="560" style="display:block;width:100%;height:auto;border:0;" /></a>` : ''}
@@ -575,9 +637,13 @@ export function digestHtml(items: DigestItem[], intro: string, email: string): s
         <a href="${escHtml(p.postUrl)}" style="display:inline-block;background:linear-gradient(135deg,#0f172a,#1e3a8a);background-color:#1e3a8a;color:#ffffff;font-weight:700;font-size:13px;padding:11px 26px;border-radius:100px;text-decoration:none;">閱讀全文 →</a>
       </div>
     </div>`).join('');
+  const bodyParts: string[] = [];
+  if (introHtml) bodyParts.push(introHtml);
+  if (bodyHtml) bodyParts.push(`<div class="nl-body">${bodyHtml}</div>`);
+  if (cards) bodyParts.push('<div style="height:12px;line-height:12px;">&nbsp;</div>', cards);
   return `<!DOCTYPE html>
 <html lang="zh-TW"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta name="color-scheme" content="light"/><title>新文章彙整</title>
+<meta name="color-scheme" content="light"/><title>${escHtml(title)}</title>
 <style>
   :root{color-scheme:light;}
   *{margin:0;padding:0;box-sizing:border-box;}
@@ -600,16 +666,14 @@ export function digestHtml(items: DigestItem[], intro: string, email: string): s
 
   <!-- Brand Header -->
   <div class="cover" style="background:#ffffff;border-top:4px solid #1e3a8a;border-bottom:1px solid #e2e8f0;padding:40px;text-align:center;">
-    <div style="display:inline-block;background:#dbeafe;color:#1e3a8a;font-size:11px;font-weight:700;letter-spacing:2px;padding:6px 16px;border-radius:100px;margin-bottom:16px;">新文章 ${items.length} 篇</div>
+    <div style="display:inline-block;background:#dbeafe;color:#1e3a8a;font-size:11px;font-weight:700;letter-spacing:2px;padding:6px 16px;border-radius:100px;margin-bottom:16px;">${escHtml(badge)}</div>
     <h1 style="color:#0f172a;font-size:26px;font-weight:800;line-height:1.3;margin-bottom:8px;">老 J AI 實驗室</h1>
     <p style="color:#475569;font-size:13px;">AI 自動化 · 工具實測 · 一人公司實戰</p>
   </div>
 
   <!-- Body -->
   <div class="body" style="padding:32px 36px;background:#ffffff;">
-    ${introHtml}
-    <div style="height:12px;line-height:12px;">&nbsp;</div>
-    ${cards}
+    ${bodyParts.join('\n    ')}
   </div>
 
   <!-- Footer -->
@@ -624,10 +688,22 @@ export function digestHtml(items: DigestItem[], intro: string, email: string): s
 </div></body></html>`;
 }
 
-export async function sendDigestEmail(to: string, subject: string, items: DigestItem[], intro: string): Promise<void> {
+/** 伺服器能不能真的寄信：MAIL_DRY_RUN=1（本機測試只記 log）或 SMTP 帳密有設定 */
+export function canSendMail(): boolean {
+  if (process.env.MAIL_DRY_RUN === '1') return true;
+  return !!(process.env.SMTP_USER && process.env.SMTP_PASS && process.env.SMTP_USER !== 'your@gmail.com');
+}
+
+/** 寄一封電子報給一位收件人（每位收件人有自己的取消訂閱連結）。label 只影響 log 文字。 */
+export async function sendNewsletterEmail(to: string, subject: string, c: NewsletterContent, label = '會員信件'): Promise<void> {
+  if (process.env.MAIL_DRY_RUN === '1') {
+    newsletterHtml(c, to);
+    console.log(`[mailer] (MAIL_DRY_RUN) ${label}「${subject}」→ ${to}`);
+    return;
+  }
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS ||
       process.env.SMTP_USER === 'your@gmail.com') {
-    console.warn('[mailer] SMTP 未設定，跳過彙整信。');
+    console.warn(`[mailer] SMTP 未設定，跳過${label}。`);
     return;
   }
   const fromName = process.env.SMTP_FROM_NAME || '老 J AI 實驗室';
@@ -635,10 +711,14 @@ export async function sendDigestEmail(to: string, subject: string, items: Digest
     from: `"${fromName}" <${process.env.SMTP_USER}>`,
     to,
     subject,
-    html: digestHtml(items, intro, to),
+    html: newsletterHtml(c, to),
     headers: { 'List-Unsubscribe': `<${unsubUrl(to)}>` },
   });
-  console.log(`[mailer] 彙整信已寄送至 ${to}`);
+  console.log(`[mailer] ${label}已寄送至 ${to}`);
+}
+
+export async function sendDigestEmail(to: string, subject: string, items: DigestItem[], intro: string): Promise<void> {
+  return sendNewsletterEmail(to, subject, { intro, bodyHtml: '', items }, '彙整信');
 }
 
 /* ── Ebook Email ──────────────────────────────────────────────────────────── */

@@ -7,6 +7,9 @@ import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import db from './db.js';
 import { sendEbookEmail, sendInquiryConfirmation, sendAdminNotification, sendNewPostNotification, sendBookingEmails, sendDigestEmail, digestHtml, type DigestItem } from './mailer.js';
+import { enqueueMailJob, sleep, MAIL_GAP_MS } from './mailQueue.js';
+import { registerNewsletterRoutes } from './newsletters.js';
+import { registerNotionAdminRoutes } from './notionAdmin.js';
 import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionSubscriber, markNotionUnsubscribed, createNotionBooking } from './notion.js';
 import { notifyDiscordLead, notifyDiscordBooking } from './discord.js';
 import { generateSlots, isValidSlot, slotLabel, buildICS } from './booking.js';
@@ -291,17 +294,6 @@ app.get('/api/unsubscribe', (req, res) => {
     res.status(500).send(page('系統錯誤', '取消訂閱時發生錯誤，請稍後再試。'));
   }
 });
-
-// ─── 寄信佇列：新文章通知與彙整信都排隊、一封一封寄 ────────────────────────────
-// 以前是迴圈同時送出，幾十封同時開 SMTP 連線，Gmail 可能擋掉一部分且不會重寄
-const MAIL_GAP_MS = 1200; // 每封間隔約 1.2 秒
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-let mailQueue: Promise<void> = Promise.resolve();
-function enqueueMailJob(name: string, job: () => Promise<void>): Promise<void> {
-  const run = mailQueue.then(job).catch(err => console.error(`[mail-queue] ${name} 失敗:`, err?.message || err));
-  mailQueue = run;
-  return run;
-}
 
 // ─── Notify Subscribers on New Post ──────────────────────────────────────────
 async function notifySubscribers(post: { title: string; slug: string; excerpt: string; cover_image: string; category: string; author: string }) {
@@ -810,6 +802,10 @@ app.post('/api/admin/blog/digest', adminAuth, async (req, res) => {
     console.log(`[digest] 寄送完成：成功 ${ok}、失敗 ${fail}`);
   }).finally(() => { digestRunning = false; });
 });
+
+// ─── 會員信件（審核後才寄）與 Notion 連動 ────────────────────────────────────
+registerNewsletterRoutes(app, adminAuth);
+registerNotionAdminRoutes(app, adminAuth, UPLOADS_DIR);
 
 // Blog cover image upload
 app.post('/api/admin/upload/blog-cover', adminAuth, (req, res) => {
