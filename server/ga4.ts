@@ -114,6 +114,12 @@ function streamFilter(stream: StreamKey) {
   if (stream === 'all') return undefined;
   return { filter: { fieldName: 'streamId', stringFilter: { value: STREAM_IDS[stream] } } };
 }
+/** 熱門頁面排除後台（老J 自己開後台也會被 GA4 記到） */
+function pagesFilter(stream: StreamKey) {
+  const notAdmin = { notExpression: { filter: { fieldName: 'pagePath', stringFilter: { matchType: 'BEGINS_WITH', value: '/admin' } } } };
+  const s = streamFilter(stream);
+  return s ? { andGroup: { expressions: [s, notAdmin] } } : notAdmin;
+}
 
 /* ── 總覽報表（2 次 batchRunReports，共 10 份報表）─────────────────────────── */
 async function buildOverview(range: Range, stream: StreamKey, p: Period) {
@@ -131,11 +137,12 @@ async function buildOverview(range: Range, stream: StreamKey, p: Period) {
           metrics: metricList('activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'userEngagementDuration'),
           limit: 1000,
         }),
-        req({
+        {
+          dimensionFilter: pagesFilter(stream),
           dateRanges: [cur], dimensions: [{ name: 'pagePath' }, { name: 'pageTitle' }],
           metrics: metricList('screenPageViews', 'activeUsers', 'userEngagementDuration'),
           orderBys: byMetricDesc('screenPageViews'), limit: 30,
-        }),
+        },
         req({ dateRanges: [cur], dimensions: [{ name: 'sessionDefaultChannelGroup' }], metrics: metricList('sessions', 'activeUsers'), orderBys: byMetricDesc('sessions'), limit: 12 }),
         req({ dateRanges: [cur], dimensions: [{ name: 'sessionSourceMedium' }], metrics: metricList('sessions', 'activeUsers'), orderBys: byMetricDesc('sessions'), limit: 8 }),
       ],
@@ -224,11 +231,13 @@ async function buildRealtime(stream: StreamKey) {
     metrics: [{ name: 'activeUsers' }],
     metricAggregations: ['TOTAL'],
     orderBys: byMetricDesc('activeUsers'),
-    limit: 5,
+    limit: 6,
   });
   return {
     activeUsers: num(r.totals?.[0]?.metricValues?.[0]?.value),
-    pages: rowsOf(r).map(x => ({ name: x.unifiedScreenName, users: x.activeUsers })),
+    pages: rowsOf(r)
+      .filter(x => !String(x.unifiedScreenName).startsWith('後台管理'))
+      .map(x => ({ name: x.unifiedScreenName, users: x.activeUsers })),
     fetchedAt: new Date().toISOString(),
   };
 }
