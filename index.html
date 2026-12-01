@@ -42,6 +42,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
     <!-- Google Analytics (GA4) -->
+    <script>
+      // 後台（/admin）不送 GA4：用 GA 官方的 ga-disable 開關；網址換頁時同步切換（要放在 gtag.js 之前）
+      (function () {
+        var key = 'ga-disable-G-7X1B9N947C';
+        function sync() { window[key] = location.pathname.indexOf('/admin') === 0; }
+        ['pushState', 'replaceState'].forEach(function (m) {
+          var orig = history[m];
+          history[m] = function () { var r = orig.apply(this, arguments); sync(); return r; };
+        });
+        window.addEventListener('popstate', sync);
+        sync();
+      })();
+    </script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X1B9N947C"></script>
     <script>
       window.dataLayer = window.dataLayer || [];

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, ArrowRight, CheckCircle } from 'lucide-react';
+import { trackEvent } from '../lib/analytics';
 
 interface BlogSubscribeProps {
   /** 'inline' for blog list page, 'card' for blog post end */
@@ -25,6 +26,7 @@ export default function BlogSubscribe({ variant = 'card' }: BlogSubscribeProps) 
       });
       const data = await res.json();
       if (res.ok) {
+        trackEvent('generate_lead', { form_name: 'blog_subscribe', lead_source: '部落格訂閱' });
         setSuccess(true);
         setEmail('');
       } else {

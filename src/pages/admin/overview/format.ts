@@ -44,7 +44,7 @@ const EVENTS: Record<string, string> = {
   page_view: '瀏覽頁面', session_start: '開始工作階段', first_visit: '首次造訪', scroll: '捲動到頁尾',
   user_engagement: '有互動', click: '點擊外部連結', form_start: '開始填表', form_submit: '送出表單',
   file_download: '下載檔案', video_start: '開始看影片', video_progress: '影片觀看進度', video_complete: '看完影片',
-  view_search_results: '站內搜尋', generate_lead: '取得名單',
+  view_search_results: '站內搜尋', generate_lead: '訂閱成功（重要事件）',
 };
 export const eventLabel = (s: string) => EVENTS[s] || s;
 

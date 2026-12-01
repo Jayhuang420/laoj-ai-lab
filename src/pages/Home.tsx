@@ -10,6 +10,7 @@ import SEO from '../components/SEO';
 import EbookBanner from '../components/EbookBanner';
 import { DEFAULTS } from '../content/homeDefaults';
 import { fetchJsonSafe } from '../lib/fetchJson';
+import { trackEvent } from '../lib/analytics';
 
 /* Shared cubic-bezier easing (typed as a tuple so motion's Easing type accepts it) */
 const EASE = [0.16, 1, 0.3, 1] as [number, number, number, number];
@@ -184,7 +185,10 @@ export default function Home() {
         body: JSON.stringify({ email, name: leadName, source: '2026變現指南' }),
       });
       const data = await res.json();
-      if (res.ok) { showToast(data.message, 'success'); setEmail(''); setLeadName(''); }
+      if (res.ok) {
+        trackEvent('generate_lead', { form_name: 'free_guide', lead_source: '2026變現指南' });
+        showToast(data.message, 'success'); setEmail(''); setLeadName('');
+      }
       else showToast(data.error, 'error');
     } catch { showToast('網路錯誤，請稍後再試。', 'error'); }
     finally { setSubmitting(false); }
