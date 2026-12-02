@@ -11,6 +11,7 @@ import { enqueueMailJob, sleep, MAIL_GAP_MS } from './mailQueue.js';
 import { registerNewsletterRoutes } from './newsletters.js';
 import { registerNotionAdminRoutes } from './notionAdmin.js';
 import { registerGa4Routes } from './ga4.js';
+import { registerPortalyWebhook } from './portaly.js';
 import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionSubscriber, markNotionUnsubscribed, createNotionBooking } from './notion.js';
 import { notifyDiscordLead, notifyDiscordBooking } from './discord.js';
 import { generateSlots, isValidSlot, slotLabel, buildICS } from './booking.js';
@@ -46,6 +47,9 @@ const profileUpload = multer({
 
 // 部落格 slug 英文化遷移（idempotent，啟動時執行一次）
 runSlugMigration(db);
+
+// Portaly 商品 Webhook → Discord：要放在 express.json() 之前，驗簽章需要原始內容
+registerPortalyWebhook(app);
 
 app.use(express.json());
 

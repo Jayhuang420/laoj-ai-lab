@@ -6,7 +6,7 @@
 
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || '';
 
-async function postDiscord(content: string): Promise<boolean> {
+async function postDiscord(content: string, extra: Record<string, unknown> = {}): Promise<boolean> {
   if (!DISCORD_WEBHOOK_URL) return false;
   try {
     const resp = await fetch(DISCORD_WEBHOOK_URL, {
@@ -16,7 +16,7 @@ async function postDiscord(content: string): Promise<boolean> {
         // Discord 走 Cloudflare 會擋預設程式 UA 回 403 → 帶正常 User-Agent
         'User-Agent': 'Mozilla/5.0 (compatible; oldjailab-bot/1.0; +https://oldjailab.com)',
       },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, ...extra }),
     });
     if (!resp.ok) console.error('[discord] 通知失敗 HTTP', resp.status);
     return resp.ok;
@@ -24,6 +24,11 @@ async function postDiscord(content: string): Promise<boolean> {
     console.error('[discord] 通知失敗:', err?.message || err);
     return false;
   }
+}
+
+/** 發純文字通知，且不觸發任何 @ 提及（內容含外部來源文字，例如買家姓名時用這個） */
+export async function postDiscordPlain(content: string): Promise<boolean> {
+  return postDiscord(content, { allowed_mentions: { parse: [] } });
 }
 
 /** 有人預約諮詢通話時通知 */
