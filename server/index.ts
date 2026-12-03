@@ -1,3 +1,4 @@
+import './logMask.js'; // 一定要放第一個：之後所有紀錄裡的信箱都會被遮罩
 import express from 'express';
 import crypto from 'crypto';
 import path from 'path';
@@ -302,7 +303,7 @@ app.get('/api/unsubscribe', (req, res) => {
 
 // ─── Notify Subscribers on New Post ──────────────────────────────────────────
 async function notifySubscribers(post: { title: string; slug: string; excerpt: string; cover_image: string; category: string; author: string }) {
-  const subscribers = db.prepare('SELECT email FROM subscribers').all() as { email: string }[];
+  const subscribers = db.prepare('SELECT id, email FROM subscribers').all() as { id: number; email: string }[];
   if (subscribers.length === 0) return;
   const appUrl = process.env.APP_URL || 'https://www.oldjailab.com';
   const postUrl = `${appUrl}/blog/${encodeURIComponent(post.slug)}`;
@@ -321,7 +322,7 @@ async function notifySubscribers(post: { title: string; slug: string; excerpt: s
       ok++;
     } catch (err: any) {
       fail++;
-      console.error(`[notify] 寄送失敗 ${sub.email}:`, err.message);
+      console.error(`[notify] 寄送失敗 訂閱者 #${sub.id} ${sub.email}:`, err.message);
     }
     await sleep(MAIL_GAP_MS);
   }
@@ -762,7 +763,7 @@ app.post('/api/admin/blog/digest', adminAuth, async (req, res) => {
   }));
   const subj = String(subject || '').trim() || `📬 新文章 ${items.length} 篇 — 老 J AI 實驗室`;
   const introText = String(intro || '');
-  const subscribers = db.prepare('SELECT email FROM subscribers').all() as { email: string }[];
+  const subscribers = db.prepare('SELECT id, email FROM subscribers').all() as { id: number; email: string }[];
 
   if (mode === 'preview') {
     res.json({
@@ -800,7 +801,7 @@ app.post('/api/admin/blog/digest', adminAuth, async (req, res) => {
         ok++;
       } catch (err: any) {
         fail++;
-        console.error(`[digest] 寄送失敗 ${sub.email}:`, err.message);
+        console.error(`[digest] 寄送失敗 訂閱者 #${sub.id} ${sub.email}:`, err.message);
       }
       await sleep(MAIL_GAP_MS);
     }
