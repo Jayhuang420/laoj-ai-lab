@@ -1,3 +1,5 @@
+// 目前以 scripts/generate-og-image.py 為準（同時輸出 og-image.jpg 與 og-image.png）。
+// 這支需要另外安裝 puppeteer，而且只會輸出 png；留著當備用。
 import puppeteer from 'puppeteer';
 import { fileURLToPath } from 'url';
 import path from 'path';

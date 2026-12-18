@@ -1,111 +1,85 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
+<title>og-image 1200x630｜AI 歌手經紀人</title>
+<!--
+  官網預設分享縮圖（og:image）：貼連結到 LINE、Facebook、Threads 時出現的那張圖。
+  產生方式：python scripts/generate-og-image.py（輸出 public/og-image.jpg 與 public/og-image.png）
+
+  背景圖：public/images/events/ai-singer-manager-wide.webp（無字主視覺，人物只在右半）
+  字型：本機的 Noto Sans CJK TC（Black／Bold），沒有時退回微軟正黑體
+
+  版面守則
+  - 分享預覽會把這張圖縮到寬 240 到 500px，所以字要大、字數要少
+  - LINE 會把左右各裁掉約 40px，重要內容離左右邊至少 70px
+  - 不放日期和價格：這張圖全站共用，要能一直用下去
+-->
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #0d0726; }
   body {
-    width: 1200px;
-    height: 630px;
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    overflow: hidden;
     position: relative;
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    color: #fff;
+    -webkit-font-smoothing: antialiased;
   }
-  /* Subtle grid pattern */
-  body::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
+  /* 主視覺：等寬放進畫面後往右推一點，把左邊讓給文字 */
+  .bg { position: absolute; top: -6px; left: 64px; width: 1200px; height: auto; }
+  .shade {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, #0d0726 0%, rgba(13,7,38,.97) 18%, rgba(13,7,38,.80) 36%, rgba(13,7,38,.30) 50%, rgba(13,7,38,0) 60%),
+      linear-gradient(0deg, rgba(13,7,38,.82) 0%, rgba(13,7,38,0) 24%),
+      radial-gradient(60% 80% at 12% 40%, rgba(168,85,247,.22), rgba(168,85,247,0) 70%);
   }
-  /* Glow effects */
-  .glow-1 {
-    position: absolute;
-    width: 400px;
-    height: 400px;
-    background: radial-gradient(circle, rgba(56,189,248,0.15) 0%, transparent 70%);
-    top: -100px;
-    right: -50px;
-    border-radius: 50%;
+  .copy { position: absolute; left: 76px; top: 58px; width: 560px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 12px;
+    height: 50px; padding: 0 24px 2px 20px; border-radius: 999px;
+    background: rgba(244,63,94,.16); border: 2px solid rgba(251,113,133,.7);
+    font-size: 28px; font-weight: 700; letter-spacing: 2px; color: #fecdd3;
   }
-  .glow-2 {
-    position: absolute;
-    width: 300px;
-    height: 300px;
-    background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
-    bottom: -50px;
-    left: -50px;
-    border-radius: 50%;
+  .kicker i { width: 12px; height: 12px; border-radius: 50%; background: #fb7185; box-shadow: 0 0 14px #fb7185; }
+  h1 {
+    margin-top: 14px;
+    font-size: 150px; font-weight: 900; line-height: 1.08; letter-spacing: -2px;
+    text-shadow: 0 6px 34px rgba(13,7,38,.75);
   }
-  .container {
-    position: relative;
-    z-index: 1;
-    text-align: center;
-    padding: 0 80px;
+  h1 span { display: block; white-space: nowrap; }
+  h1 .hl {
+    background: linear-gradient(90deg, #fde68a 0%, #f9a8d4 52%, #c4b5fd 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 6px 26px rgba(13,7,38,.7));
   }
-  .badge {
-    display: inline-block;
-    background: rgba(56,189,248,0.1);
-    border: 1px solid rgba(56,189,248,0.3);
-    color: #38bdf8;
-    padding: 8px 24px;
-    border-radius: 100px;
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 2px;
-    margin-bottom: 32px;
+  .sub {
+    margin-top: 16px;
+    font-size: 36px; font-weight: 700; line-height: 1.42; color: #ede9fe;
+    text-shadow: 0 2px 16px rgba(13,7,38,.9);
+    white-space: nowrap;
   }
-  .title {
-    color: #f8fafc;
-    font-size: 64px;
-    font-weight: 800;
-    line-height: 1.2;
-    margin-bottom: 24px;
-    letter-spacing: -1px;
+  .sub b { color: #fde68a; font-weight: 900; }
+  .brand {
+    position: absolute; right: 70px; bottom: 34px;
+    display: flex; align-items: center; gap: 14px;
+    height: 56px; padding: 0 26px 2px; border-radius: 999px;
+    background: rgba(13,7,38,.72); border: 1.5px solid rgba(255,255,255,.28);
+    font-size: 26px; font-weight: 700; letter-spacing: 1px;
   }
-  .title span {
-    background: linear-gradient(135deg, #38bdf8, #818cf8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .subtitle {
-    color: #94a3b8;
-    font-size: 24px;
-    line-height: 1.6;
-    max-width: 800px;
-    margin: 0 auto;
-  }
-  .divider {
-    width: 60px;
-    height: 3px;
-    background: linear-gradient(90deg, #38bdf8, #818cf8);
-    margin: 28px auto;
-    border-radius: 2px;
-  }
-  .url {
-    color: #64748b;
-    font-size: 18px;
-    margin-top: 28px;
-    letter-spacing: 1px;
-  }
+  .brand em { font-style: normal; font-weight: 500; color: #c4b5fd; font-size: 23px; letter-spacing: .5px; }
+  .brand u { text-decoration: none; width: 1.5px; height: 22px; background: rgba(255,255,255,.35); }
 </style>
 </head>
 <body>
-  <div class="glow-1"></div>
-  <div class="glow-2"></div>
-  <div class="container">
-    <div class="badge">AI MONETIZATION LAB</div>
-    <h1 class="title">老J <span>AI</span> 實驗室</h1>
-    <div class="divider"></div>
-    <p class="subtitle">專為一人公司設計的 AI 變現實戰指南<br>精實創業 × AI 自動化 × PLG 商業化</p>
-    <p class="url">www.oldjailab.com</p>
+  <img class="bg" src="../public/images/events/ai-singer-manager-wide.webp" alt="">
+  <div class="shade"></div>
+  <div class="copy">
+    <div class="kicker"><i></i>2027 全新職業</div>
+    <h1><span>AI 歌手</span><span class="hl">經紀人</span></h1>
+    <p class="sub">用 AI 做歌、做 MV<br>讓虛擬歌手在 <b>YouTube</b> 幫你賺錢</p>
   </div>
+  <div class="brand">老J AI 實驗室<u></u><em>oldjailab.com</em></div>
 </body>
 </html>

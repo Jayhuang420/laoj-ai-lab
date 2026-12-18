@@ -1,5 +1,12 @@
 # 變更紀錄
 
+## [2026-12-18] — 分享縮圖改為「AI 歌手經紀人」、公開活動資料接口
+- 全站預設分享縮圖（貼連結到 LINE、Facebook、Threads 時出現的圖）改成「AI 歌手經紀人」主題：`public/og-image.jpg`（1200×630，144 KB）。`index.html`、`src/components/SEO.tsx`、`server/index.ts`（文章沒有封面時的預設圖）都改指這個檔；舊網址 `public/og-image.png` 換成同一張圖，避免舊快取還抓到舊設計。有自己封面的部落格文章不受影響。
+- 縮圖用 `python scripts/generate-og-image.py` 產生（版面在 `scripts/generate-og-image.html`，背景是首頁活動 Banner 的無字主視覺，文字是網頁文字，截圖後輸出）。圖上不放日期與價格，活動結束後仍可繼續用。舊版設計的產生腳本留在 commit 1002d91。
+- 新增公開接口 `GET /api/public/live-event`：回傳首頁活動 Banner 目前這一檔的宣傳資料（標題、日期、目前票價與下一階段、報名連結、主視覺），活動結束或後台關閉時只回 `{ "visible": false }`。允許跨網域讀取，給鈴聲工具等自家網站放同一檔活動的宣傳卡；整理邏輯在 `src/lib/eventBanner.ts` 的 `toPublicLiveEvent`。
+- 後台「首頁管理 → 活動 Banner」的標題註明鈴聲工具的活動卡也讀這一份：改票價、文案或關閉，兩邊一起變。
+- 分享縮圖各平台有快取：已分享過的網址要等平台重抓才會換圖（LINE 可用官方的 Page Poker 清快取）。
+
 ## [2026-12-18] — 首頁活動 Banner（英雄區下方）
 - 新增 `src/components/EventBanner.tsx`，放在首頁 Hero 與「痛點」之間。第一檔活動：1/16 直播「2027 全新職業：AI 歌手經紀人」，報名連結指向 Accupass。
 - 主視覺是沒有文字的圖（OpenAI `gpt-image-2.6-sunburst` 以 Accupass 活動頁主視覺為參考重繪），標題、票價、按鈕都是網頁文字。桌機用 `public/images/events/ai-singer-manager-wide.webp`（16:9，人物在右半），手機與平板用 `ai-singer-manager-mobile.webp`（5:4）。

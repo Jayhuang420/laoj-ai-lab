@@ -51,3 +51,39 @@ export function isEventBannerVisible(
   const end = Date.parse(String(b.endsAt || ''));
   return Number.isNaN(end) ? true : now <= end;
 }
+
+/** 站內路徑補成完整網址；不是 http(s)、也不是站內路徑的一律丟掉 */
+function absUrl(raw: unknown, siteUrl: string): string {
+  const s = String(raw ?? '').trim();
+  if (/^https?:\/\//i.test(s)) return s;
+  return s.startsWith('/') && !s.startsWith('//') ? `${siteUrl}${s}` : '';
+}
+
+/**
+ * 給自家其他站（例如鈴聲工具）放同一檔活動宣傳卡用的公開資料（GET /api/public/live-event）。
+ * 只挑宣傳需要的欄位，票價階段在這裡先算好；不該顯示時只回 { visible: false }。
+ */
+export function toPublicLiveEvent(b: Record<string, any> | null | undefined, siteUrl: string, now: number = Date.now()) {
+  const url = String(b?.url ?? '').trim();
+  if (!b || !isEventBannerVisible(b, now) || !/^https?:\/\//i.test(url)) return { visible: false as const };
+  const { current, next } = currentTier(b.tiers, taipeiToday(new Date(now)));
+  const text = (k: string) => String(b[k] ?? '').trim();
+  const cover = absUrl(b.cover, siteUrl);
+  return {
+    visible: true as const,
+    badgeText: text('badgeText'),
+    kicker: text('kicker'),
+    title: text('title'),
+    highlight: text('highlight'),
+    dateText: text('dateText'),
+    note: text('note'),
+    buttonText: text('buttonText') || '立即報名',
+    url,
+    cover,
+    coverMobile: absUrl(b.coverMobile, siteUrl) || cover,
+    originalPrice: Number(b.originalPrice) || 0,
+    tier: current ? { name: current.name, price: current.price } : null,
+    next: next ? { name: next.name, price: next.price, from: next.from, fromLabel: shortDate(next.from) } : null,
+    endsAt: text('endsAt'),
+  };
+}
