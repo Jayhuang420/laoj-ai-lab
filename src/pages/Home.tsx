@@ -8,9 +8,11 @@ import { motion, AnimatePresence, useInView, animate } from 'motion/react';
 import { useToast } from '../context/ToastContext';
 import SEO from '../components/SEO';
 import EbookBanner from '../components/EbookBanner';
+import EventBanner from '../components/EventBanner';
 import { DEFAULTS } from '../content/homeDefaults';
 import { fetchJsonSafe } from '../lib/fetchJson';
 import { trackEvent } from '../lib/analytics';
+import { currentTier, isEventBannerVisible } from '../lib/eventBanner';
 
 /* Shared cubic-bezier easing (typed as a tuple so motion's Easing type accepts it) */
 const EASE = [0.16, 1, 0.3, 1] as [number, number, number, number];
@@ -105,16 +107,16 @@ export default function Home() {
     fetchJsonSafe<any[]>('/api/blog', []).then(data => setLatestPosts(data.slice(0, 3)));
   }, []);
 
-  /* Sticky course CTA visibility（在作品展示區自動收起，避免擋住串流卡）*/
+  /* Sticky course CTA visibility（在作品展示區與活動 Banner 自動收起，避免擋住串流卡、票價與報名按鈕）*/
   useEffect(() => {
     const onScroll = () => {
-      const works = document.getElementById('vxya-works');
-      let overWorks = false;
-      if (works) {
-        const r = works.getBoundingClientRect();
-        overWorks = r.top < window.innerHeight && r.bottom > window.innerHeight * 0.5;
-      }
-      setShowBar(window.scrollY > 700 && !overWorks);
+      const covering = ['vxya-works', 'live-event'].some(id => {
+        const el = document.getElementById(id);
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.top < window.innerHeight && r.bottom > window.innerHeight * 0.5;
+      });
+      setShowBar(window.scrollY > 700 && !covering);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -122,6 +124,11 @@ export default function Home() {
   }, []);
 
   const hero = { ...DEFAULTS.hero, ...content.hero };
+  const eventBanner = {
+    ...DEFAULTS.eventBanner, ...content.eventBanner,
+    items: content.eventBanner?.items || DEFAULTS.eventBanner.items,
+    tiers: content.eventBanner?.tiers || DEFAULTS.eventBanner.tiers,
+  };
   const channels = { ...DEFAULTS.channels, ...content.channels, items: content.channels?.items || DEFAULTS.channels.items };
   const cleanIds = (arr: any[]) => (arr || []).map((x: any) => ({ ...x, id: ytId(x.id) }));
   const works = {
@@ -208,8 +215,36 @@ export default function Home() {
   /* Trust badges */
   const trustBadges = (hero.trustBadges || '').split(',').map((s: string) => s.trim()).filter(Boolean);
 
-  /* JSON-LD: HomePage + Lead Magnet Offer + FAQPage */
+  /* 活動 Banner 顯示中才輸出 Event 結構化資料（票價帶目前階段） */
+  const absUrl = (p: string) => (/^https?:\/\//.test(p) ? p : `https://www.oldjailab.com${p.startsWith('/') ? '' : '/'}${p}`);
+  const eventTier = currentTier(eventBanner.tiers).current;
+  const eventJsonLd = isEventBannerVisible(eventBanner) && eventBanner.startsAt ? [{
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: eventBanner.eventName || eventBanner.title,
+    description: eventBanner.subtitle,
+    startDate: eventBanner.startsAt,
+    endDate: eventBanner.endsAt,
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    eventStatus: 'https://schema.org/EventScheduled',
+    location: { '@type': 'VirtualLocation', url: eventBanner.url },
+    ...(eventBanner.cover ? { image: [absUrl(eventBanner.cover)] } : {}),
+    organizer: { '@type': 'Organization', name: '老J AI 實驗室', url: 'https://www.oldjailab.com' },
+    performer: { '@type': 'Person', name: '老J' },
+    ...(eventTier ? {
+      offers: {
+        '@type': 'Offer',
+        url: eventBanner.url,
+        price: String(eventTier.price),
+        priceCurrency: 'TWD',
+        availability: 'https://schema.org/InStock',
+      },
+    } : {}),
+  }] : [];
+
+  /* JSON-LD: HomePage + Lead Magnet Offer + FAQPage（+ 進行中的活動） */
   const homeJsonLd = [
+    ...eventJsonLd,
     {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -370,6 +405,9 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {/* ── 活動 Banner（直播售票；後台可改，活動結束後自動隱藏）──────────────── */}
+      <EventBanner data={eventBanner} />
 
       {/* ── 痛點 / 適合誰 ─────────────────────────────────────────────────────── */}
       {(painPoints.pains.length > 0 || painPoints.fits.length > 0) && (

@@ -1,5 +1,19 @@
 # 變更紀錄
 
+## [2026-12-18] — 首頁活動 Banner（英雄區下方）
+- 新增 `src/components/EventBanner.tsx`，放在首頁 Hero 與「痛點」之間。第一檔活動：1/16 直播「2027 全新職業：AI 歌手經紀人」，報名連結指向 Accupass。
+- 主視覺是沒有文字的圖（OpenAI `gpt-image-2.6-sunburst` 以 Accupass 活動頁主視覺為參考重繪），標題、票價、按鈕都是網頁文字。桌機用 `public/images/events/ai-singer-manager-wide.webp`（16:9，人物在右半），手機與平板用 `ai-singer-manager-mobile.webp`（5:4）。
+- 票價依 `tiers` 的起算日自動切換（超早鳥 200 → 12/23 早鳥 240 → 12/27 新年優惠 320 → 1/5 最後 9 折 360），過了 `endsAt`（1/16 21:30）整塊自動隱藏。邏輯在 `src/lib/eventBanner.ts`。
+- 後台「首頁管理」新增「活動 Banner」區塊：文案、票價階段、主視覺、報名連結、顯示或隱藏都能改；下一檔活動直接換內容即可。
+- Banner 顯示期間，首頁多輸出一筆 Event 結構化資料（JSON-LD）；點擊送 GA4 `select_promotion` 事件。
+- 浮動的免費指南提示在活動 Banner 範圍內自動收起，不擋票價與報名按鈕。
+
+## [2026-12-01] — 後台清單增刪排序、會員信件、Notion 連動（補記）
+- 首頁、作品、關於、頁尾的清單改用共用元件 `ListEditor`（新增、刪除、上下移）；清單清空時前台區塊自動隱藏；頁尾社群連結依網址自動顯示圖示。
+- 首頁免費指南區塊改用實際指南封面圖（後台可換）。
+- 發布文章可選擇不寄信；寄信改成排隊逐封送出（`server/mailQueue.ts`）。
+- 後台新增「會員信件」（自己寫、網誌彙整、Notion 匯入；寄測試信後由管理員按「審核通過並寄出」）與「Notion 連動」（連線與同步狀態、補同步、匯入成信件或網誌草稿）。
+
 ## [Unreleased] — 修復文章 0 收錄的真正根因：robots 封鎖 API → 前端 noindex
 - GSC 即時測試實證：Googlebot 檢索/擷取皆成功，但頁面被「noindex」排除。因果鏈＝robots.txt `Disallow: /api/` → Googlebot 渲染時 React 抓不到 `/api/blog/:slug` → 進「文章載入失敗」狀態 → `<SEO noindex>` 蓋掉伺服器注入的正確 meta → Google 拒收（noindex 5 頁）並連帶降低整個 /blog/ 的爬取意願（已找到未索引 35 頁）。
 - 修復：robots.txt 改為只封 `/api/admin/`、`/api/auth/`，開放公開 GET API；BlogPost 載入失敗狀態移除 noindex（保留 SSR meta）。404 狀態的 noindex 保留（與伺服器 404 一致）。

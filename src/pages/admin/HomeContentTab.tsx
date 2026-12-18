@@ -60,6 +60,34 @@ const SECTION_LABELS: Record<string, Record<string, string>> = {
   guarantee: { items: '保證項目' },
   faq: { items: '問答' },
   stats: { items: '數據卡片' },
+  eventBanner: {
+    display: '顯示狀態',
+    badgeText: '左上紅色標章（如 線上直播｜售票中）',
+    dateText: '日期時間文字',
+    kicker: '大標題上方小字',
+    title: '大標題',
+    highlight: '亮色條文字（大標題下方）',
+    subtitle: '說明文字',
+    items: '戰績數據（顯示前 3 筆）',
+    metric: '數字（如 432 萬）',
+    metricLabel: '數字說明',
+    originalPrice: '原價（數字；填 0 不顯示原價）',
+    tiers: '票價階段（到了起算日自動換成那一階段的票價）',
+    name: '票種名稱（如 超早鳥）',
+    price: '票價（數字）',
+    from: '起算日（格式 2026-12-19）',
+    note: '加碼贈品說明（留空不顯示）',
+    buttonText: '報名按鈕文字',
+    url: '報名連結',
+    cover: '主視覺・桌機版（16:9，人物在右半邊、左半留空放字）',
+    coverMobile: '主視覺・手機版（5:4，人物置中）',
+    hostName: '主講人（只在桌機顯示）',
+    hostNote: '主講人說明',
+    avatar: '主講人頭像',
+    eventName: '活動全名（給搜尋引擎看）',
+    startsAt: '活動開始時間（格式 2027-01-16T20:00:00+08:00）',
+    endsAt: '活動結束時間（過了這個時間，整塊自動隱藏）',
+  },
 };
 const labelOf = (k: string, section?: string) =>
   (section && SECTION_LABELS[section]?.[k]) || LABELS[k] || k;
@@ -68,9 +96,10 @@ const labelOf = (k: string, section?: string) =>
 const FIELD_OPTIONS: Record<string, { value: string; label: string }[]> = {
   accent: [{ value: 'violet', label: '紫色系' }, { value: 'fuchsia', label: '桃紅色系' }],
   icon: [{ value: 'Target', label: '目標（Target）' }, { value: 'Cpu', label: '晶片（Cpu）' }, { value: 'TrendingUp', label: '成長曲線（TrendingUp）' }],
+  display: [{ value: 'on', label: '顯示（活動結束後會自動隱藏）' }, { value: 'off', label: '隱藏' }],
 };
 /* 圖片欄位：可貼路徑也可直接上傳 */
-const IMAGE_KEYS = new Set(['avatar', 'img', 'cover']);
+const IMAGE_KEYS = new Set(['avatar', 'img', 'cover', 'coverMobile']);
 /* 前台沒有用到的欄位，不顯示在後台 */
 const HIDDEN: Record<string, Set<string>> = { hero: new Set(['photoBadge']) };
 
@@ -113,7 +142,7 @@ function GenericSectionEditor({ title, sectionKey, defaults, data, onSave }: {
             : <ObjectListEditor key={k} label={labelOf(k, sectionKey)} list={v} onChange={l => setKey(k, l)}
                 template={templateFor(d, v)}
                 isWide={fk => LONG.has(fk)}
-                itemTitle={it => it?.name || it?.title || it?.q || ''}
+                itemTitle={it => it?.name || it?.title || it?.q || it?.metricLabel || ''}
                 renderField={(fk, fv, set) => (
                   <>
                     <label className="text-[11px] text-gray-500 mb-1 block">{labelOf(fk, sectionKey)}</label>
@@ -141,6 +170,7 @@ function GenericSectionEditor({ title, sectionKey, defaults, data, onSave }: {
 /* 區塊順序（對齊首頁實際排列） */
 const SECTIONS: { key: SectionKey; title: string }[] = [
   { key: 'hero', title: 'Hero 主視覺' },
+  { key: 'eventBanner', title: '活動 Banner（主視覺下方：直播、講座售票）' },
   { key: 'painPoints', title: '痛點 / 適合誰' },
   { key: 'works', title: '代表作品（MV 牆）' },
   { key: 'vxyaWorks', title: '實戰作品（熱門影片 / MV / 串流）' },
