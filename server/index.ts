@@ -472,8 +472,8 @@ app.get('/api/content/:page', (req, res) => {
   res.json(result);
 });
 
-// ─── Public: 目前這檔活動（給自家其他站放同一檔活動的宣傳卡，例如鈴聲工具）──────────
-// 內容與首頁活動 Banner 是同一份（後台「首頁管理 → 活動 Banner」，沒存過就用預設值），改一處兩邊一起變。
+// ─── Public: 目前這檔活動（給自家其他站放同一檔活動：鈴聲工具的活動卡、賓果工具頁尾的報名區）──────────
+// 內容與首頁活動 Banner 是同一份（後台「首頁管理 → 活動 Banner」，沒存過就用預設值），改一處各站一起變。
 // 允許跨網域讀取：回傳的只有本來就公開在首頁的宣傳文案。
 app.get('/api/public/live-event', (_req, res) => {
   let saved: Record<string, any> = {};
@@ -482,7 +482,11 @@ app.get('/api/public/live-event', (_req, res) => {
     const parsed = row ? JSON.parse(row.content) : null;
     if (parsed && typeof parsed === 'object') saved = parsed;
   } catch { /* 讀不到就用預設內容 */ }
-  const banner = { ...HOME_DEFAULTS.eventBanner, ...saved, tiers: saved.tiers || HOME_DEFAULTS.eventBanner.tiers };
+  const banner = {
+    ...HOME_DEFAULTS.eventBanner, ...saved,
+    items: saved.items || HOME_DEFAULTS.eventBanner.items,
+    tiers: saved.tiers || HOME_DEFAULTS.eventBanner.tiers,
+  };
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.json(toPublicLiveEvent(banner, SITE_URL));

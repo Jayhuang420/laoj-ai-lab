@@ -170,7 +170,7 @@ function GenericSectionEditor({ title, sectionKey, defaults, data, onSave }: {
 /* 區塊順序（對齊首頁實際排列） */
 const SECTIONS: { key: SectionKey; title: string }[] = [
   { key: 'hero', title: 'Hero 主視覺' },
-  { key: 'eventBanner', title: '活動 Banner（主視覺下方：直播、講座售票；鈴聲工具的活動卡也讀這一份）' },
+  { key: 'eventBanner', title: '活動 Banner（主視覺下方：直播、講座售票；鈴聲工具的活動卡、賓果工具的報名區也讀這一份）' },
   { key: 'painPoints', title: '痛點 / 適合誰' },
   { key: 'works', title: '代表作品（MV 牆）' },
   { key: 'vxyaWorks', title: '實戰作品（熱門影片 / MV / 串流）' },

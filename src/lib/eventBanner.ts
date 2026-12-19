@@ -59,8 +59,16 @@ function absUrl(raw: unknown, siteUrl: string): string {
   return s.startsWith('/') && !s.startsWith('//') ? `${siteUrl}${s}` : '';
 }
 
+/** 戰績數字（最多 3 個），取法和首頁 Banner 相同：數字或說明至少有一個才算 */
+function publicStats(items: unknown): { value: string; label: string }[] {
+  return (Array.isArray(items) ? items : [])
+    .map((s: any) => ({ value: String(s?.metric ?? '').trim(), label: String(s?.metricLabel ?? '').trim() }))
+    .filter(s => s.value || s.label)
+    .slice(0, 3);
+}
+
 /**
- * 給自家其他站（例如鈴聲工具）放同一檔活動宣傳卡用的公開資料（GET /api/public/live-event）。
+ * 給自家其他站（鈴聲工具的活動卡、賓果工具頁尾的報名區）放同一檔活動用的公開資料（GET /api/public/live-event）。
  * 只挑宣傳需要的欄位，票價階段在這裡先算好；不該顯示時只回 { visible: false }。
  */
 export function toPublicLiveEvent(b: Record<string, any> | null | undefined, siteUrl: string, now: number = Date.now()) {
@@ -75,6 +83,8 @@ export function toPublicLiveEvent(b: Record<string, any> | null | undefined, sit
     kicker: text('kicker'),
     title: text('title'),
     highlight: text('highlight'),
+    subtitle: text('subtitle'),
+    stats: publicStats(b.items),
     dateText: text('dateText'),
     note: text('note'),
     buttonText: text('buttonText') || '立即報名',
