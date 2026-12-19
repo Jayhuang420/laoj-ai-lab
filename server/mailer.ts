@@ -580,6 +580,13 @@ export function emailBodyHtml(html: string, appUrl: string): string {
   });
   h = h.replace(/<video[^>]*\ssrc="([^"]+)"[^>]*>[\s\S]*?<\/video>/gi, (_m: string, src: string) => `<p><a href="${src}">▶ 觀看影片</a></p>`);
   h = h.replace(/(\s(?:src|href))="\/(?!\/)/g, `$1="${appUrl}/`);
+  // 可點的圖片：後台編輯器做不出「圖片加連結」，所以約定圖片的 title 寫網址時，寄信時把這張圖包成連結（title 本身拿掉）。
+  // 用途：報名按鈕圖。編輯器會保留圖片的 src、alt、title，所以在後台存檔不會弄丟。
+  h = h.replace(/<img\b[^>]*>/gi, (m: string) => {
+    const t = m.match(/\stitle="(https?:\/\/[^"]+)"/i);
+    if (!t) return m;
+    return `<a href="${t[1]}" target="_blank" style="text-decoration:none;">${m.replace(t[0], '')}</a>`;
+  });
   const styles: Record<string, string> = {
     p: 'font-size:15px;color:#374151;line-height:1.8;margin:0 0 14px;',
     h1: 'font-size:22px;font-weight:800;color:#0f172a;line-height:1.4;margin:24px 0 10px;',
