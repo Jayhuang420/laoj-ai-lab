@@ -587,6 +587,20 @@ export function emailBodyHtml(html: string, appUrl: string): string {
     if (!t) return m;
     return `<a href="${t[1]}" target="_blank" style="text-decoration:none;">${m.replace(t[0], '')}</a>`;
   });
+  // 按鈕：單獨一行、粗體的連結（<p><a href="…"><strong>文字</strong></a></p>），寄信時畫成置中的按鈕。
+  // 樣式和老J 用 Portaly 寄的電子報按鈕相同（青綠底、白色粗體字、圓角 8px）。後台編輯器存檔會拿掉行內樣式，
+  // 所以按鈕不能靠內文自己帶樣式，改成用「單獨一行的粗體連結」這個寫法來標記。連結文字是網址的不算。
+  const BTN_FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC','Microsoft JhengHei',Helvetica,Arial,sans-serif";
+  h = h.replace(
+    /<p(?:\s[^>]*)?>\s*(?:<a\s([^>]*)>\s*<strong>([^<]{1,30})<\/strong>\s*<\/a>|<strong>\s*<a\s([^>]*)>([^<]{1,30})<\/a>\s*<\/strong>)\s*<\/p>/gi,
+    (m: string, a1: string, t1: string, a2: string, t2: string) => {
+      const href = (a1 || a2 || '').match(/href="([^"]+)"/i);
+      const label = (t1 || t2 || '').trim();
+      if (!href || !label || /^https?:\/\//i.test(label)) return m;
+      return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:16px auto;"><tbody><tr>`
+        + `<td style="background-color:#0F8481;border-radius:8px;"><a href="${href[1]}" target="_blank" style="font-family:${BTN_FONT};font-size:15px;line-height:20px;color:#FFFFFF;display:inline-block;padding:12px 28px;font-weight:bold;text-decoration:none;">${label}</a></td>`
+        + `</tr></tbody></table>`;
+    });
   const styles: Record<string, string> = {
     p: 'font-size:15px;color:#374151;line-height:1.8;margin:0 0 14px;',
     h1: 'font-size:22px;font-weight:800;color:#0f172a;line-height:1.4;margin:24px 0 10px;',
