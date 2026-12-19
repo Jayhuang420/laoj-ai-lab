@@ -571,7 +571,7 @@ const escHtml = (s: string) => String(s ?? '')
  * 把後台編輯器或 Notion 轉出來的 HTML 整理成信件能用的樣子：
  * 拿掉 script、iframe／影片改成「觀看影片」連結、相對網址改成絕對網址、常見標籤補行內樣式。
  */
-export function emailBodyHtml(html: string, appUrl: string): string {
+export function emailBodyHtml(html: string, appUrl: string, look: 'brand' | 'letter' = 'brand'): string {
   let h = String(html || '');
   h = h.replace(/<script[\s\S]*?<\/script>/gi, '');
   h = h.replace(/<iframe[^>]*\ssrc="([^"]+)"[^>]*>\s*<\/iframe>/gi, (_m: string, src: string) => {
@@ -580,7 +580,7 @@ export function emailBodyHtml(html: string, appUrl: string): string {
   });
   h = h.replace(/<video[^>]*\ssrc="([^"]+)"[^>]*>[\s\S]*?<\/video>/gi, (_m: string, src: string) => `<p><a href="${src}">▶ 觀看影片</a></p>`);
   h = h.replace(/(\s(?:src|href))="\/(?!\/)/g, `$1="${appUrl}/`);
-  const styles: Record<string, string> = {
+  const styles: Record<string, string> = look === 'letter' ? LETTER_STYLES : {
     p: 'font-size:15px;color:#374151;line-height:1.8;margin:0 0 14px;',
     h1: 'font-size:22px;font-weight:800;color:#0f172a;line-height:1.4;margin:24px 0 10px;',
     h2: 'font-size:20px;font-weight:800;color:#0f172a;line-height:1.4;margin:22px 0 10px;',
@@ -609,6 +609,53 @@ export function emailBodyHtml(html: string, appUrl: string): string {
   return h;
 }
 
+// ── 純信件版型：沒有文章卡片的會員信件用，外觀和老J 用 Portaly 寄的電子報一致 ──
+// 灰底、白色圓角信紙、黑字 15px、行高 27px；沒有品牌抬頭；頁尾只有取消訂閱。
+const LETTER_FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC','Microsoft JhengHei',Helvetica,Arial,sans-serif";
+const LETTER_TEXT = `font-family:${LETTER_FONT};font-size:15px;line-height:27px;color:#000000;`;
+/** 內文標籤沒有自己寫樣式時補上的樣式。段落下方留一行的距離，等於 Portaly 信裡的空行。 */
+const LETTER_STYLES: Record<string, string> = {
+  p: `${LETTER_TEXT}margin:0 0 27px;`,
+  h1: `font-family:${LETTER_FONT};font-size:22px;line-height:30px;color:#000000;margin:0 0 8px;font-weight:bold;`,
+  h2: `font-family:${LETTER_FONT};font-size:20px;line-height:28px;color:#000000;margin:0 0 8px;font-weight:bold;`,
+  h3: `font-family:${LETTER_FONT};font-size:17px;line-height:24px;color:#000000;margin:0 0 6px;font-weight:bold;`,
+  ul: 'margin:0 0 27px 24px;padding:0;',
+  ol: 'margin:0 0 27px 24px;padding:0;',
+  li: `${LETTER_TEXT}margin:0;`,
+  blockquote: `${LETTER_TEXT}margin:0 0 27px;padding:10px 16px;border-left:4px solid #0F8481;background:#F4F5F7;`,
+  img: 'display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:6px;margin:0 0 8px;',
+  a: 'color:#0F8481;text-decoration:underline;',
+  hr: 'border:0;border-top:1px solid #E2E8F0;margin:0 0 24px;',
+  pre: 'background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.6;margin:0 0 27px;',
+  code: 'font-family:Consolas,Menlo,monospace;font-size:13px;',
+  table: 'border-collapse:collapse;width:100%;margin:0 0 27px;font-size:14px;',
+  th: 'border:1px solid #E2E8F0;padding:6px 8px;background:#F4F5F7;text-align:left;',
+  td: 'border:1px solid #E2E8F0;padding:6px 8px;vertical-align:top;',
+};
+
+function letterHtml(c: NewsletterContent, email: string, appUrl: string): string {
+  const bodyHtml = String(c.bodyHtml || '').trim() ? emailBodyHtml(c.bodyHtml, appUrl, 'letter') : '';
+  const introHtml = String(c.intro || '')
+    .split(/\n+/).map(s => s.trim()).filter(Boolean)
+    .map(s => `<p style="${LETTER_STYLES.p}">${escHtml(s)}</p>`)
+    .join('\n');
+  const parts = [introHtml, bodyHtml ? `<div class="nl-body">${bodyHtml}</div>` : ''].filter(Boolean).join('\n');
+  const small = `font-family:${LETTER_FONT};font-size:12px;line-height:19px;color:#718096;margin:0;text-align:center`;
+  const link = 'color:#718096;text-decoration:underline';
+  return `<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escHtml(c.title ?? '老 J AI 實驗室')}</title></head>
+<body style="margin:0;padding:0;background-color:#F4F5F7">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#F4F5F7" style="background-color:#F4F5F7"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#ffffff" style="max-width:600px;background-color:#ffffff;border-radius:8px">
+<tr><td style="padding:32px 24px;font-family:${LETTER_FONT};color:#000000;text-align:left">
+${parts}
+</td></tr>
+<tr><td style="padding:0 24px 32px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td style="padding-top:16px;border-top:1px solid #E2E8F0"><p style="${small}">你會收到這封信，是因為你訂閱過<a href="${appUrl}" style="${link}">老 J AI 實驗室</a>。<br>不想再收到這類信件？<a href="${escHtml(unsubUrl(email))}" style="${link}">點此退訂</a></p></td></tr></table></td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
 /** 多篇文章彙整信（沿用 newsletterHtml，輸出和 12/1 寄出的版本相同） */
 export function digestHtml(items: DigestItem[], intro: string, email: string): string {
   return newsletterHtml({ intro, bodyHtml: '', items }, email);
@@ -617,6 +664,8 @@ export function digestHtml(items: DigestItem[], intro: string, email: string): s
 export function newsletterHtml(c: NewsletterContent, email: string): string {
   const appUrl = (process.env.APP_URL || 'https://www.oldjailab.com').replace(/\/$/, '');
   const items = c.items || [];
+  // 沒有文章卡片的信（自己寫的會員信件、Notion 匯入的信）用純信件版型；有文章卡片的彙整信維持原本的品牌版型
+  if (items.length === 0) return letterHtml(c, email, appUrl);
   const imgSrc = (src: string) => (/^https?:\/\//.test(src) ? src : `${appUrl}${src.startsWith('/') ? '' : '/'}${src}`);
   const bodyHtml = String(c.bodyHtml || '').trim() ? emailBodyHtml(c.bodyHtml, appUrl) : '';
   const introRaw = String(c.intro || '');
