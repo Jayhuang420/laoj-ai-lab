@@ -17,6 +17,7 @@ import { createNotionInquiry, updateNotionStatus, isNotionEnabled, createNotionS
 import { notifyDiscordLead, notifyDiscordBooking } from './discord.js';
 import { generateSlots, isValidSlot, slotLabel, buildICS } from './booking.js';
 import { runSlugMigration, recordSlugChange, resolveSlugRedirect, slugifyAscii } from './slug-migration.js';
+import { runContentMigration } from './content-migration.js';
 import { DEFAULTS as HOME_DEFAULTS } from '../src/content/homeDefaults.js';
 import { toPublicLiveEvent } from '../src/lib/eventBanner.js';
 
@@ -50,6 +51,9 @@ const profileUpload = multer({
 
 // 部落格 slug 英文化遷移（idempotent，啟動時執行一次）
 runSlugMigration(db);
+
+// 完整課程停售：換掉資料庫裡仍提到它的首頁文字（idempotent，只換完全相同的舊句子）
+runContentMigration(db);
 
 // Portaly 商品 Webhook → Discord：要放在 express.json() 之前，驗簽章需要原始內容
 registerPortalyWebhook(app);

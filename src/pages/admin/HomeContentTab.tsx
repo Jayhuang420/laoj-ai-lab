@@ -64,7 +64,7 @@ const SECTION_LABELS: Record<string, Record<string, string>> = {
     sectionSubtitle: '課程說明',
     statusText: '準備狀態說明（開課後可以改成開課日期）',
     buttonText: '主按鈕文字',
-    url: '主按鈕連結（/#lead-magnet 是首頁的免費指南領取區）',
+    url: '主按鈕連結（預設是 Portaly 的免費指南）',
     secondaryText: '次按鈕文字（留空不顯示）',
     secondaryUrl: '次按鈕連結',
     cover: '主視覺・桌機版（寬版，人物在右半邊、左半留空放字）',

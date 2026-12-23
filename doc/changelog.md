@@ -1,5 +1,10 @@
 # 變更紀錄
 
+## [2026-12-23] — 免費領取直接到 Portaly、換掉資料庫裡的完整課程舊文字
+- 老J 的指示：免費領取直接導向 Portaly 免費版的連結。頁首、手機選單、首頁主按鈕、安心入手、頁尾橫幅、浮動條、品牌課預告、預約頁的「免費領取」都直接開 Portaly 的免費指南商品頁。官網共用元件是 `src/components/FreeGuideLink.tsx`，網址只在那裡改；點擊會送 GA4 事件 `select_promotion`（`creative_name=free_guide_portaly`，`creative_slot` 是按鈕位置）。
+- 首頁 `#lead-magnet` 的 Email 表單保留：它會寫入官網訂閱名單、Notion「免費領取名單」並發 Discord 通知，要不要拿掉由老J 決定。
+- 新增 `server/content-migration.ts`：啟動時把 `site_content` 裡首頁 `guarantee`、`revenueProof`、`faq` 仍提到完整課程的句子換掉。只換和舊內容完全相同的句子，所以換過就不再動作，也不會蓋掉之後在後台改的內容。
+
 ## [2026-12-23] — 完整課程（$5,888）停售，改放「AI 歌手經紀人品牌課」Coming Soon
 - 老J 的指示：Portaly 的 $5,888 課程下架，官網直接改成後續的 AI 歌手經紀人品牌課 coming soon。
 - 首頁「線上課程」區塊換成「品牌課預告」：新的內容鍵 `brandCourse`（後台「首頁管理 → 品牌課預告（Coming Soon）」可改）。舊的 `course` 內容鍵不再使用，資料庫裡存過的舊內容留著，不影響畫面。用新鍵的原因：正式站的 `course` 在後台存過，只改程式預設值不會生效。

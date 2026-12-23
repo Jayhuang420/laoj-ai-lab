@@ -1,3 +1,4 @@
+import FreeGuideLink from './FreeGuideLink';
 import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
@@ -90,9 +91,9 @@ export default function Layout() {
           </div>
 
           <div className="flex items-center gap-3">
-            <a href="/#lead-magnet" className="hidden md:block bg-[#1A1A1A] text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-[#6D28D9] transition-colors">
+            <FreeGuideLink slot="header" className="hidden md:block bg-[#1A1A1A] text-white px-5 py-2.5 rounded-full text-sm font-medium hover:bg-[#6D28D9] transition-colors">
               免費領取指南
-            </a>
+            </FreeGuideLink>
             {/* Hamburger */}
             <button
               onClick={() => setMenuOpen(!menuOpen)}
@@ -128,12 +129,11 @@ export default function Layout() {
                     {label}
                   </Link>
                 ))}
-                <a
-                  href="/#lead-magnet"
+                <FreeGuideLink slot="mobile_menu"
                   className="mt-2 py-3 px-4 rounded-xl bg-[#6D28D9] text-white text-sm font-medium text-center"
                 >
                   免費領取指南
-                </a>
+                </FreeGuideLink>
               </div>
             </motion.div>
           )}

@@ -12,6 +12,7 @@ import EventBanner from '../components/EventBanner';
 import { DEFAULTS } from '../content/homeDefaults';
 import { fetchJsonSafe } from '../lib/fetchJson';
 import { trackEvent } from '../lib/analytics';
+import FreeGuideLink from '../components/FreeGuideLink';
 import { currentTier, isEventBannerVisible } from '../lib/eventBanner';
 
 /* Shared cubic-bezier easing (typed as a tuple so motion's Easing type accepts it) */
@@ -367,9 +368,9 @@ export default function Home() {
 
           <div className="hero-fade flex flex-wrap justify-center gap-4 items-center"
             style={{ animationDelay: '0.55s' }}>
-            <a href="#lead-magnet" className="group bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white px-8 py-4 rounded-full font-semibold flex items-center gap-2 shadow-lg shadow-fuchsia-500/25 hover:shadow-xl hover:shadow-fuchsia-500/40 hover:-translate-y-1 transition-all duration-300">
+            <FreeGuideLink slot="home_hero" className="group bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white px-8 py-4 rounded-full font-semibold flex items-center gap-2 shadow-lg shadow-fuchsia-500/25 hover:shadow-xl hover:shadow-fuchsia-500/40 hover:-translate-y-1 transition-all duration-300">
               {hero.ctaText} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </a>
+            </FreeGuideLink>
             <a href="#works" className="bg-white/10 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-full font-medium flex items-center gap-2 hover:bg-white/15 hover:-translate-y-1 transition-all duration-300">
               <Play className="w-4 h-4 fill-current text-fuchsia-300" /> {hero.ctaSecondary}
             </a>
@@ -791,7 +792,7 @@ export default function Home() {
           </div>
           )}
           <div className="mt-8">
-            <a href="/#lead-magnet" className="inline-block bg-[#6D28D9] text-white font-bold text-sm px-7 py-3.5 rounded-full hover:bg-[#5b21b6] transition-colors">{guarantee.buttonText} &rarr;</a>
+            <FreeGuideLink slot="home_guarantee" className="inline-block bg-[#6D28D9] text-white font-bold text-sm px-7 py-3.5 rounded-full hover:bg-[#5b21b6] transition-colors">{guarantee.buttonText} &rarr;</FreeGuideLink>
           </div>
         </div>
       </section>
@@ -978,9 +979,9 @@ export default function Home() {
             <h2 className="text-3xl font-bold tracking-tight mb-4">{ctaBanner.title}</h2>
             <p className="text-gray-600 mb-8 max-w-xl mx-auto">{ctaBanner.subtitle}</p>
             <div className="flex flex-wrap justify-center gap-4">
-              <a href="#lead-magnet" className="inline-flex items-center gap-2 bg-slate-900 text-white px-10 py-4 rounded-full font-medium hover:bg-[#6D28D9] hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+              <FreeGuideLink slot="home_cta_banner" className="inline-flex items-center gap-2 bg-slate-900 text-white px-10 py-4 rounded-full font-medium hover:bg-[#6D28D9] hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
                 <Users className="w-4 h-4" /> {ctaBanner.buttonText}
-              </a>
+              </FreeGuideLink>
               <a
                 href="https://line.me/ti/g2/WBNqN2jcZTzcmIPz1J5LyhEsrjn7mVrosUJHHg?utm_source=invitation&utm_medium=link_copy&utm_campaign=default"
                 target="_blank"
@@ -1011,12 +1012,11 @@ export default function Home() {
                   {stickyBar.title} · <span className="text-amber-400">{stickyBar.highlight}</span>
                 </div>
               </div>
-              <a
-                href="#lead-magnet"
+              <FreeGuideLink slot="home_sticky_bar"
                 className="shrink-0 bg-amber-400 text-slate-900 text-sm font-bold px-4 py-2.5 rounded-full hover:bg-amber-300 transition-colors whitespace-nowrap"
               >
                 {stickyBar.buttonText}
-              </a>
+              </FreeGuideLink>
               <button
                 onClick={() => setBarDismissed(true)}
                 aria-label="關閉課程提示"
