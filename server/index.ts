@@ -1404,11 +1404,11 @@ if (fs.existsSync(DIST_DIR)) {
         }
       }
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-cache'); // HTML 須重新驗證，確保拿到最新 bundle hash
+      res.setHeader('Cache-Control', 'no-store'); // 用 no-cache 時，還原閒置分頁仍會直接拿舊 HTML（連到舊 bundle）
       res.send(result);
     } else {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Cache-Control', 'no-store');
       res.send(indexHtml);
     }
   });
