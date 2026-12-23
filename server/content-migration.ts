@@ -104,6 +104,20 @@ const SECTION_UPDATES: { page: string; section: string; when: (c: any) => boolea
   },
 ];
 
+/* ── 部落格內文：舊銷售站網址已失效（404），按鈕還在介紹停售的完整課程（2026-12-23） ── */
+const BLOG_CONTENT_UPDATES: { slug: string; from: string; to: string }[] = [
+  {
+    slug: 'suno-ai-faceless-youtube-channel',
+    from: 'href="https://ebook-sales-3680.zeabur.app/">點這裡了解完整課程內容 →</a>',
+    to: 'href="https://ebook.oldjailab.com/?utm_source=oldjailab&amp;utm_medium=blog_post#self">點這裡看自學版電子書 →</a>',
+  },
+  {
+    slug: 'ai-copywriting-8-bookings-in-6-hours',
+    from: 'href="https://ebook-sales-3680.zeabur.app/">👉 點這裡了解「用 AI 打造你的音樂頻道第一條被動收入」課程 →</a>',
+    to: 'href="https://ebook.oldjailab.com/?utm_source=oldjailab&amp;utm_medium=blog_post">👉 點這裡看 AI 歌手經紀人品牌課（即將推出）和自學版電子書 →</a>',
+  },
+];
+
 /** 走訪整份內容，遇到完全相同的舊句子就換成新句子；回傳換了幾處。 */
 function replaceStrings(node: any, map: Record<string, string>): { value: any; count: number } {
   if (typeof node === 'string') {
@@ -155,5 +169,14 @@ export function runContentMigration(db: Database.Database): void {
     } catch (e: any) {
       console.warn(`[content-migration] 略過 ${u.page}/${u.section}：${e?.message}`);
     }
+  }
+
+  const readPost = db.prepare('SELECT content FROM blog_posts WHERE slug = ?');
+  const writePost = db.prepare("UPDATE blog_posts SET content = ?, updated_at = datetime('now', '+8 hours') WHERE slug = ?");
+  for (const u of BLOG_CONTENT_UPDATES) {
+    const row = readPost.get(u.slug) as { content: string | null } | undefined;
+    if (!row?.content?.includes(u.from)) continue;
+    writePost.run(row.content.replace(u.from, () => u.to), u.slug);
+    console.log(`[content-migration] 文章 ${u.slug} 的舊課程連結已換掉`);
   }
 }
