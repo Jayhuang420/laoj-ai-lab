@@ -3,13 +3,35 @@
 // 影片卡片的 mode：'' = 一般 16:9 滿版；'short' = 直式裁中段滿版；'blur' = 直式完整置中+模糊底邊。
 export const WORKS_DEFAULTS = {
   hero: {
-    badge: '作品展示 · 接案服務',
-    title: '用 AI 做出電影級的影像作品',
-    subtitle: '商業廣告、音樂 MV、虛擬人物——跨品類、跨比例、電影級質感。傳統製作 1/10 的成本與時間，現在就能擁有。',
-    primaryCtaText: '看服務與報價',
+    badge: '作品展示',
+    title: '唯夏 VXYA 官網與音樂 MV',
+    subtitle: '唯夏是我用 AI 做出來的古風虛擬歌手，2026/4/29 發第一支影片。\n這裡放她的官方網站、觀看數最高的 MV，還有虛擬演唱會。',
+    primaryCtaText: '前往唯夏官網',
+    primaryCtaUrl: 'https://www.vxyamusic.com/',
     secondaryCtaText: '委託製作 / 詢價',
   },
+  // 唯夏官網介紹（深色大卡片）
+  site: {
+    display: 'on',
+    label: '官方網站',
+    sectionTitle: '唯夏自己的歌手網站',
+    sectionSubtitle: '一打開就是她在台上唱歌的畫面，\n歌可以直接在網站上試聽。',
+    points: [
+      '音樂作品：導讀、歌詞、串流平台連結',
+      '熱門鈴聲：先試聽副歌，再買 iPhone、Android 鈴聲',
+      '影音現場：官方 MV 和「唯你莫屬」虛擬演唱會',
+      '聯絡合作：品牌合作、商演邀約、影視原聲授權',
+    ],
+    buttonText: '前往唯夏官網',
+    siteUrl: 'https://www.vxyamusic.com/',
+    secondaryText: '看 YouTube 頻道',
+    secondaryUrl: 'https://www.youtube.com/@VXYA_officialmusic',
+    cover: '/images/works/vxya-site-desktop.webp',
+    coverMobile: '/images/works/vxya-site-mobile.webp',
+  },
+  // 2026-12-23 起作品頁以唯夏官網和 MV 為主，廣告概念片先隱藏；內容都還在，後台把「顯示狀態」改成顯示就會回來。
   ads: {
+    display: 'off',
     sectionTitle: 'AI 商業廣告 · 概念片',
     sectionTag: '產品 / 品牌 / 概念廣告',
     items: [
@@ -21,19 +43,24 @@ export const WORKS_DEFAULTS = {
       { title: '美食概念廣告', cat: '餐飲 · 美食', id: '7OdZJ1k3U-U', mode: '' },
     ],
   },
+  // views 是手動填的觀看數，留空就不顯示；排序照觀看數，演唱會與品牌合作放後面。
   mvs: {
-    sectionTitle: 'AI 音樂 MV',
-    sectionTag: '虛擬歌手唯夏 VXYA 作品',
+    sectionTitle: '唯夏音樂 MV',
+    sectionTag: '觀看數查詢日期：2026/12/23',
     channelUrl: 'https://www.youtube.com/@VXYA_officialmusic',
     items: [
-      { id: 'igtxFHoR-3k', title: '夢蝶' },
-      { id: 'xJa5qf2_Z2M', title: '長安雪' },
-      { id: 'sordwGWcTVg', title: '不像誰的誰' },
-      { id: '88qPEY0-3ik', title: '孤城令' },
-      { id: 'JZWY3CBQ54c', title: '半盞茶' },
-      { id: 'V2qLxxpaZxo', title: '辭雪樓' },
-      { id: 'lC1DMjpd5Bs', title: '破雲槍' },
-      { id: '0GVhRwCAWi4', title: '長風入喉' },
+      { id: 'P3rn0scCon0', title: '一念山河', cat: '音樂 MV', views: '50 萬+' },
+      { id: 'pMJ0wM7S1Iw', title: '臥龍吟', cat: '音樂 MV', views: '28 萬+' },
+      { id: 'MoW6TsN_GdE', title: '定風波', cat: '音樂 MV', views: '25 萬+' },
+      { id: 'F0YfyouMbDU', title: '破雲槍', cat: '音樂 MV', views: '22 萬+' },
+      { id: 'FTGlZSquW_8', title: '一舞亂長安 Live Edition', cat: '演唱會版', views: '21 萬+' },
+      { id: 'fooQ4zmYbYU', title: '山河令', cat: '音樂 MV', views: '20 萬+' },
+      { id: 'hEiS-gdbMqs', title: '梟雄', cat: '音樂 MV', views: '20 萬+' },
+      { id: '1KksWeez_-8', title: '無雙', cat: '音樂 MV', views: '18 萬+' },
+      { id: 'elewMWJiES4', title: '「唯你莫屬」虛擬演唱會', cat: '演唱會', views: '' },
+      { id: '8B5e0obfQA4', title: '梟雄 Live Edition', cat: '演唱會版', views: '' },
+      { id: 'JOlA4YL8E6Q', title: '蘭陵入陣', cat: '音樂 MV', views: '' },
+      { id: 'qmCFGeCtIz8', title: '《把今天點亮》×《陪你再出發》', cat: 'enerpad 品牌合作', views: '' },
     ],
   },
   virtual: {

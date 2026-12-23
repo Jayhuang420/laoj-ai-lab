@@ -714,20 +714,30 @@ export default function Home() {
       <section id="revenue" aria-labelledby="revenue-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
         <motion.div {...fadeInUp} className="mb-10 text-center">
           <p className="text-xs font-bold tracking-widest text-fuchsia-600 uppercase mb-3">{revenueProof.label}</p>
-          <h2 id="revenue-title" className="text-3xl md:text-4xl font-bold tracking-tight mb-4">{revenueProof.sectionTitle}</h2>
-          <p className="text-gray-500 max-w-xl mx-auto">{revenueProof.sectionSubtitle}</p>
+          <h2 id="revenue-title" className="text-3xl md:text-4xl font-bold tracking-tight mb-4 break-keep wrap-anywhere">{revenueProof.sectionTitle}</h2>
+          <p className="text-gray-500 max-w-xl mx-auto whitespace-pre-line">{revenueProof.sectionSubtitle}</p>
         </motion.div>
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className={`grid gap-6 ${revenueProof.items.length === 2 ? 'lg:grid-cols-2' : MD_COLS[Math.min(revenueProof.items.length, 4)]}`}>
           {revenueProof.items.map((r: any, i: number) => (
             <motion.div key={i} {...fadeInUp} transition={{ duration: 0.5, delay: i * 0.1, ease: EASE }}
               className="rounded-3xl border border-gray-100 bg-white overflow-hidden hover:shadow-md transition-all">
-              <div className="h-44 bg-slate-900/5 flex items-center justify-center overflow-hidden p-3">
-                <img src={r.img} alt={r.title} loading="lazy" className="max-h-full max-w-full object-contain rounded-lg" />
-              </div>
-              <div className="p-6">
-                <div className="text-xs font-medium text-gray-400 mb-1">{r.tag}</div>
-                <div className="font-bold text-slate-900 mb-1">{r.title}</div>
-                <div className="text-2xl font-extrabold text-amber-500">{r.amount}</div>
+              {r.img && (
+                <div className="bg-slate-900/5 p-3 sm:p-4">
+                  <img src={r.img} alt={`${r.title} 收益後台截圖`} loading="lazy" className="mx-auto w-full max-h-72 object-contain rounded-2xl" />
+                </div>
+              )}
+              {/* 第二張圖放不下時會自動換到文字下面 */}
+              <div className="p-6 flex flex-wrap items-start gap-6">
+                <div className="flex-1 min-w-[220px]">
+                  <div className="text-xs font-medium text-gray-500 mb-1">{r.tag}</div>
+                  <div className="text-lg font-bold text-slate-900 mb-3">{r.title}</div>
+                  <div className={`font-extrabold tracking-tight text-amber-500 ${r.amountNote ? 'text-4xl' : 'text-2xl'}`}>{r.amount}</div>
+                  {r.amountNote && <div className="text-sm font-medium text-slate-600 mt-1">{r.amountNote}</div>}
+                  {r.desc && <p className="text-sm text-gray-600 leading-relaxed mt-4">{r.desc}</p>}
+                </div>
+                {r.img2 && (
+                  <img src={r.img2} alt={`${r.title} 每月收益後台截圖`} loading="lazy" className="mx-auto w-52 h-auto rounded-xl border border-gray-100" />
+                )}
               </div>
             </motion.div>
           ))}

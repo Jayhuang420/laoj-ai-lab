@@ -117,7 +117,7 @@ export const DEFAULTS = {
       {
         name: '唯夏 VXYA Music',
         tag: 'AI 音樂廠牌・旗下多位虛擬歌手',
-        desc: '我從 0 打造的 AI 音樂廠牌，頻道 30 天開通 YouTube 營利。旗艦歌手「唯夏」單曲《辭雪樓》破 3 萬觀看，旗下持續擴張更多虛擬歌手。',
+        desc: '我從 0 打造的 AI 音樂廠牌，頻道 30 天開通 YouTube 營利。旗艦歌手「唯夏」單曲《一念山河》破 50 萬觀看，旗下持續擴張更多虛擬歌手。',
         metric: '30 天',
         metricLabel: '開通營利',
         url: 'https://www.youtube.com/@VXYA_officialmusic',
@@ -128,8 +128,8 @@ export const DEFAULTS = {
         name: 'ChillNight AI Music',
         tag: '不露臉純音樂頻道',
         desc: '主打深夜放鬆、Trap、國風說唱的不露臉音樂頻道，用 AI 量產長片合輯與 Shorts，穩定累積 YouTube 廣告分潤。',
-        metric: 'NT$2萬+',
-        metricLabel: '月被動分潤',
+        metric: 'NT$1.3萬+',
+        metricLabel: '月被動分潤（7–11 月平均）',
         url: 'https://www.youtube.com/@chillnightAImusic',
         accent: 'fuchsia',
         avatar: '/images/channels/chillnight.jpg',
@@ -216,13 +216,29 @@ export const DEFAULTS = {
   revenueProof: {
     label: '真實收益實證',
     sectionTitle: '不是喊口號，是真的有進帳',
-    sectionSubtitle: '以下皆為真實後台截圖，非模擬數據。多元收入管道持續累積中。',
+    sectionSubtitle: '兩個頻道最近 28 天合計約 NT$11.4 萬。\n下面是 2026/12/23 的 YouTube 後台截圖。',
+    // 更新數據時：換 img（近 28 天收益圖）、img2（每月收益，可留空），再改 amount、amountNote、desc 和上面的合計。
     items: [
-      { img: '/images/proof/revenue_yt.jpg', title: 'YouTube 廣告收益', amount: 'US$500–945 / 月', tag: 'YouTube AdSense' },
-      { img: '/images/proof/revenue_shopee.jpg', title: '蝦皮分潤收益', amount: 'NT$1.7 萬+ / 月', tag: 'Shopee Affiliate' },
-      { img: '/images/proof/revenue_portaly.jpg', title: '虛擬 IP 周邊販售', amount: 'NT$5,357', tag: 'Portaly 金流' },
+      {
+        img: '/images/proof/vxya-28d-20261223.webp',
+        tag: 'AI 音樂廠牌',
+        title: '唯夏 VXYA Music',
+        amount: 'US$3,116',
+        amountNote: '近 28 天收益，約 NT$10.3 萬',
+        desc: '10 月 US$996，11 月 US$1,894，12 月還沒結束已經 US$2,754。',
+        img2: '/images/proof/vxya-monthly-20261223.webp',
+      },
+      {
+        img: '/images/proof/chillnight-28d-20261223.webp',
+        tag: '不露臉純音樂頻道',
+        title: 'ChillNight AI Music',
+        amount: 'US$331',
+        amountNote: '近 28 天收益，約 NT$1.1 萬',
+        desc: '7 到 11 月每月 US$393–436。其中一支 2 小時的運動合輯累計 93 萬觀看，單支帶進 US$4,323。',
+        img2: '/images/proof/chillnight-monthly-20261223.webp',
+      },
     ],
-    note: '※ 以上為老J 本人頻道與品牌的真實後台截圖；個人成果會因投入與執行而異，不代表保證收益。',
+    note: '※ 截圖是老J 本人兩個頻道的 YouTube Studio 預估收益，近 28 天指 2026/11/25–12/22，實際入帳以 AdSense 為準；台幣用 12/23 匯率 33.1 換算。個人成果會因投入與執行而異，不代表保證收益。',
   },
   // 品牌課預告（2026-12-23 起取代停售的完整課程）。開課後把 label、statusText、按鈕改掉就能直接用。
   brandCourse: {
@@ -284,8 +300,8 @@ export const DEFAULTS = {
     sectionSubtitle: '不喊口號，用我自己的頻道數據說話。',
     items: [
       { number: 30, suffix: ' 天', label: '虛擬歌手開通營利', sub: '唯夏 VXYA・從 0 到 1' },
-      { number: 2, suffix: ' 萬+', label: '頻道月被動分潤', sub: 'ChillNight・YouTube 廣告' },
-      { number: 3, suffix: ' 萬+', label: '單曲最高觀看', sub: '《辭雪樓》戲腔情歌' },
+      { number: 11, suffix: ' 萬+', label: '雙頻道近 28 天收益（台幣）', sub: '唯夏 VXYA＋ChillNight 合計，11/25–12/22' },
+      { number: 50, suffix: ' 萬+', label: '單曲最高觀看', sub: '唯夏《一念山河》' },
     ],
   },
   ctaBanner: {

@@ -56,7 +56,16 @@ const SECTION_LABELS: Record<string, Record<string, string>> = {
     avatar: '頻道頭像',
   },
   students: { items: '學員卡片' },
-  revenueProof: { items: '收益截圖卡片' },
+  revenueProof: {
+    items: '收益卡片（一個頻道一張）',
+    img: '主要截圖（橫式，例如近 28 天收益圖）',
+    img2: '第二張截圖（直式，例如每月收益；留空不顯示）',
+    tag: '頻道定位標籤',
+    title: '頻道名稱',
+    amount: '金額（如 US$3,116）',
+    amountNote: '金額說明（如 近 28 天收益，約 NT$10.3 萬）',
+    desc: '補充說明（留空不顯示）',
+  },
   guarantee: { items: '保證項目' },
   brandCourse: {
     label: '左上標章（如 COMING SOON）',
@@ -111,7 +120,7 @@ const FIELD_OPTIONS: Record<string, { value: string; label: string }[]> = {
   display: [{ value: 'on', label: '顯示（活動結束後會自動隱藏）' }, { value: 'off', label: '隱藏' }],
 };
 /* 圖片欄位：可貼路徑也可直接上傳 */
-const IMAGE_KEYS = new Set(['avatar', 'img', 'cover', 'coverMobile']);
+const IMAGE_KEYS = new Set(['avatar', 'img', 'img2', 'cover', 'coverMobile']);
 /* 前台沒有用到的欄位，不顯示在後台 */
 const HIDDEN: Record<string, Set<string>> = { hero: new Set(['photoBadge']) };
 

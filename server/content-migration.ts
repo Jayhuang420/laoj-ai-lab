@@ -1,12 +1,15 @@
 import type Database from 'better-sqlite3';
+import { DEFAULTS as HOME } from '../src/content/homeDefaults.js';
+import { WORKS_DEFAULTS as WORKS } from '../src/content/worksDefaults.js';
 
 /**
- * 首頁內容更新（伺服器啟動時執行，可重複執行）
+ * 後台內容更新（伺服器啟動時執行，可重複執行）
  *
- * 後台存過的首頁文字會蓋過程式的預設值，所以 2026-12-23 完整課程停售後，
- * 資料庫裡仍提到「完整課程」的句子要另外換掉。
- * 只有文字和舊內容「完全相同」才會換：換過之後就不再命中，老J 之後在後台改的內容也不會被蓋掉。
+ * 後台存過的文字會蓋過程式的預設值，所以改版時資料庫裡的舊內容要另外換掉。
+ * 只有內容還是當時那一版才會換：換過之後就不再命中，老J 之後在後台改的內容也不會被蓋掉。
  */
+
+/* ── 整句替換：2026-12-23 完整課程停售，首頁仍提到「完整課程」的句子 ── */
 const HOME_TEXT_UPDATES: Record<string, Record<string, string>> = {
   guarantee: {
     '不用一開始就掏錢冒險.先領網站的免費指南，覺得這套打法對你有用，再考慮完整課程。買完課程遇到問題也不用擔心變孤兒':
@@ -25,6 +28,63 @@ const HOME_TEXT_UPDATES: Record<string, Record<string, string>> = {
       '只要用合規工具生成原創音樂、不挪用他人素材，就能正常開通 YouTube 營利。免費指南和自學版電子書都有寫 YouTube 的 AI 標示與營利規定',
   },
 };
+
+/* ── 整塊更新：when 認得出是舊內容才換 ── */
+const HOT_VIDEO_VIEWS: Record<string, string> = {
+  'zI_IaCD-j34': '93萬', P3rn0scCon0: '50萬', '9ccXL3ufTvI': '32萬', z6RX6rfhJ_I: '24萬', O_Nki1ARJAw: '18萬',
+};
+const videoId = (raw: any) => (String(raw ?? '').match(/[A-Za-z0-9_-]{11}/) || [''])[0];
+
+const SECTION_UPDATES: { page: string; section: string; when: (c: any) => boolean; next: (c: any) => any }[] = [
+  // 2026-12-23：收益實證拿掉蝦皮分潤和周邊販售，只留兩個 YouTube 頻道的最新數據
+  {
+    page: 'home', section: 'revenueProof',
+    when: c => c.items.some((it: any) => it.img === '/images/proof/revenue_shopee.jpg'),
+    next: c => ({ ...c, sectionSubtitle: HOME.revenueProof.sectionSubtitle, items: HOME.revenueProof.items, note: HOME.revenueProof.note }),
+  },
+  // 同一頁其他地方的頻道數據一起更新，免得互相對不上
+  {
+    page: 'home', section: 'stats',
+    when: c => c.items.some((it: any) => it.number === 5 && it.label === '頻道月被動分潤'),
+    next: c => ({
+      ...c,
+      items: c.items.map((it: any) => {
+        if (it.number === 5 && it.label === '頻道月被動分潤') return HOME.stats.items[1];
+        if (it.number === 51 && it.label === '運動合輯最高觀看') return { ...it, number: 93 };
+        return it;
+      }),
+    }),
+  },
+  {
+    page: 'home', section: 'channels',
+    when: c => c.items.some((it: any) => it.metric === 'NT$2萬+'),
+    next: c => ({
+      ...c,
+      items: c.items.map((it: any) => (it.metric === 'NT$2萬+'
+        ? {
+          ...it, metric: 'NT$1.3萬+', metricLabel: '月被動分潤（7–11 月平均）',
+          desc: it.desc.replace('撥放量51萬,單隻影片賺了將近$60,000台幣', '播放量 93 萬，單支影片賺了約 14 萬台幣'),
+        }
+        : { ...it, desc: it.desc.replace('單曲《辭雪樓》破 4 萬觀看', '單曲《一念山河》破 50 萬觀看') })),
+    }),
+  },
+  {
+    page: 'home', section: 'vxyaWorks',
+    when: c => c.hotVideos.some((v: any) => videoId(v.id) === 'P3rn0scCon0' && v.views.trim() === '16萬'),
+    next: c => ({
+      ...c,
+      hotVideos: c.hotVideos
+        .map((v: any) => ({ ...v, views: HOT_VIDEO_VIEWS[videoId(v.id)] || v.views }))
+        .sort((a: any, b: any) => parseFloat(b.views) - parseFloat(a.views)),
+    }),
+  },
+  // 2026-12-23：作品展示頁改成唯夏官網和 MV（原本 4 支都還在新清單裡）
+  {
+    page: 'works', section: 'mvs',
+    when: c => c.items.map((it: any) => videoId(it.id)).join() === 'elewMWJiES4,qmCFGeCtIz8,P3rn0scCon0,FTGlZSquW_8',
+    next: () => WORKS.mvs,
+  },
+];
 
 /** 走訪整份內容，遇到完全相同的舊句子就換成新句子；回傳換了幾處。 */
 function replaceStrings(node: any, map: Record<string, string>): { value: any; count: number } {
@@ -47,16 +107,35 @@ function replaceStrings(node: any, map: Record<string, string>): { value: any; c
 }
 
 export function runContentMigration(db: Database.Database): void {
-  const read = db.prepare("SELECT content FROM site_content WHERE page = 'home' AND section = ?");
-  const write = db.prepare("UPDATE site_content SET content = ?, updated_at = datetime('now', '+8 hours') WHERE page = 'home' AND section = ?");
+  const readStmt = db.prepare('SELECT content FROM site_content WHERE page = ? AND section = ?');
+  const writeStmt = db.prepare("UPDATE site_content SET content = ?, updated_at = datetime('now', '+8 hours') WHERE page = ? AND section = ?");
+
+  /** 後台沒存過（直接用程式預設值）或內容壞掉時回傳 undefined */
+  const read = (page: string, section: string): any => {
+    const row = readStmt.get(page, section) as { content: string } | undefined;
+    if (!row) return undefined;
+    try { return JSON.parse(row.content); } catch { console.warn(`[content-migration] 略過 ${page}/${section}：內容不是有效的 JSON`); return undefined; }
+  };
+
   for (const [section, map] of Object.entries(HOME_TEXT_UPDATES)) {
-    const row = read.get(section) as { content: string } | undefined;
-    if (!row) continue; // 後台沒存過，直接用程式預設值
-    let parsed: any;
-    try { parsed = JSON.parse(row.content); } catch { console.warn(`[content-migration] 略過 ${section}：內容不是有效的 JSON`); continue; }
+    const parsed = read('home', section);
+    if (parsed === undefined) continue;
     const { value, count } = replaceStrings(parsed, map);
     if (count === 0) continue;
-    write.run(JSON.stringify(value), section);
-    console.log(`[content-migration] ${section} 更新 ${count} 處文字`);
+    writeStmt.run(JSON.stringify(value), 'home', section);
+    console.log(`[content-migration] home/${section} 更新 ${count} 處文字`);
+  }
+
+  for (const u of SECTION_UPDATES) {
+    const parsed = read(u.page, u.section);
+    if (parsed === undefined) continue;
+    // 後台改過格式時判斷式可能讀不到欄位：略過就好，不能讓伺服器起不來
+    try {
+      if (!u.when(parsed)) continue;
+      writeStmt.run(JSON.stringify(u.next(parsed)), u.page, u.section);
+      console.log(`[content-migration] ${u.page}/${u.section} 已換成新版內容`);
+    } catch (e: any) {
+      console.warn(`[content-migration] 略過 ${u.page}/${u.section}：${e?.message}`);
+    }
   }
 }

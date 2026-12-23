@@ -4,14 +4,17 @@ import { Save, RefreshCw } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { WORKS_DEFAULTS } from '../../content/worksDefaults';
 import {
-  inputCls, AddButton, ItemToolbar, ObjectListEditor, SelectField, moveItem, templateFor,
+  inputCls, AddButton, ImageField, ItemToolbar, ObjectListEditor, SelectField, StringListEditor, isStringList, moveItem, templateFor,
 } from './ListEditor';
 
 type SectionKey = keyof typeof WORKS_DEFAULTS;
 
 /* 欄位中文標籤 */
 const LABELS: Record<string, string> = {
-  badge: '上方膠囊小標籤', title: '主標題', subtitle: '副標說明', primaryCtaText: '主按鈕文字', secondaryCtaText: '次按鈕文字',
+  display: '顯示狀態', badge: '上方膠囊小標籤', title: '主標題', subtitle: '副標說明',
+  primaryCtaText: '主按鈕文字', primaryCtaUrl: '主按鈕連結（填 #pricing 會跳到報價區）', secondaryCtaText: '次按鈕文字（固定連到合作洽談）',
+  label: '上方小標', points: '網站特色', siteUrl: '官網網址（主按鈕、截圖都連到這裡）', secondaryText: '次按鈕文字（留空不顯示）', secondaryUrl: '次按鈕連結',
+  cover: '官網截圖・電腦版（16:10）', coverMobile: '官網截圖・手機版（直式）', views: '觀看數（如 50 萬+，留空不顯示）',
   sectionTitle: '區塊標題', sectionTag: '區塊小字', channelUrl: '「看更多作品」頻道網址',
   items: '卡片', cat: '分類標籤', id: '影片 ID 或網址（貼整條也行，自動擷取）',
   mode: '顯示模式', url: '連結（留空＝用影片 ID 連到 YouTube）',
@@ -25,6 +28,10 @@ const labelOf = (k: string) => LABELS[k] || k;
 
 /* 有固定選項的欄位（前台只認這些值） */
 const FIELD_OPTIONS: Record<string, { value: string; label: string }[]> = {
+  display: [
+    { value: 'on', label: '顯示' },
+    { value: 'off', label: '隱藏（內容會保留）' },
+  ],
   mode: [
     { value: '', label: '一般（16:9 橫式）' },
     { value: 'short', label: '直式影片・裁中段滿版' },
@@ -38,15 +45,19 @@ const FIELD_OPTIONS: Record<string, { value: string; label: string }[]> = {
   ],
 };
 
+/* 圖片欄位：可貼路徑也可直接上傳 */
+const IMAGE_KEYS = new Set(['cover', 'coverMobile']);
+
 /* 純量欄位 */
 function ScalarField({ fieldKey, value, onChange }: { fieldKey: string; value: any; onChange: (v: any) => void }) {
   if (FIELD_OPTIONS[fieldKey]) return <SelectField value={value ?? ''} options={FIELD_OPTIONS[fieldKey]} onChange={onChange} />;
+  if (IMAGE_KEYS.has(fieldKey)) return <ImageField value={value ?? ''} onChange={onChange} />;
   return LONG.has(fieldKey)
     ? <textarea value={value || ''} onChange={e => onChange(e.target.value)} rows={2} className={`${inputCls} resize-y`} />
     : <input value={value || ''} onChange={e => onChange(e.target.value)} className={inputCls} />;
 }
 
-/* 通用區塊編輯器（Hero / 廣告 / MV / 虛擬人物 / CTA）*/
+/* 通用區塊編輯器（Hero / 唯夏官網 / MV / 廣告 / 虛擬人物 / CTA）*/
 function GenericSectionEditor({ title, sectionKey, data, onSave }: {
   title: string; sectionKey: SectionKey; data: any; onSave: (k: SectionKey, v: any) => void;
 }) {
@@ -60,6 +71,9 @@ function GenericSectionEditor({ title, sectionKey, data, onSave }: {
       <h3 className="font-bold text-sm">{title}</h3>
       {Object.keys(form || {}).map(k => {
         const v = form[k];
+        if (Array.isArray(v) && isStringList(defaults?.[k], v)) {
+          return <StringListEditor key={k} label={labelOf(k)} list={v} onChange={l => setKey(k, l)} />;
+        }
         if (Array.isArray(v)) {
           return <ObjectListEditor key={k} label={labelOf(k)} list={v} onChange={l => setKey(k, l)}
             template={templateFor(defaults?.[k], v)} addLabel="新增卡片"
@@ -223,8 +237,9 @@ export default function WorksContentTab({ api }: { api: (path: string, opts?: Re
       </div>
 
       <GenericSectionEditor title="Hero 主視覺" sectionKey="hero" data={merged('hero')} onSave={saveSection} />
+      <GenericSectionEditor title="唯夏官網（深色大卡片）" sectionKey="site" data={merged('site')} onSave={saveSection} />
+      <GenericSectionEditor title="音樂 MV（卡片）" sectionKey="mvs" data={merged('mvs')} onSave={saveSection} />
       <GenericSectionEditor title="AI 商業廣告（卡片）" sectionKey="ads" data={merged('ads')} onSave={saveSection} />
-      <GenericSectionEditor title="AI 音樂 MV（卡片）" sectionKey="mvs" data={merged('mvs')} onSave={saveSection} />
       <GenericSectionEditor title="虛擬人物（卡片）" sectionKey="virtual" data={merged('virtual')} onSave={saveSection} />
       <PricingEditor data={merged('pricing')} onSave={saveSection} />
       <GenericSectionEditor title="底部 CTA" sectionKey="cta" data={merged('cta')} onSave={saveSection} />

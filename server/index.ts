@@ -1187,12 +1187,13 @@ function getStaticRouteSeo(pathname: string): RouteSeo | null {
         <nav><a href="/tools">AI 工具箱</a> | <a href="/blog">部落格</a> | <a href="/about">關於老J</a> | <a href="/contact">合作洽談</a></nav>`,
     },
     '/works': {
-      title: '作品展示 — AI 廣告・MV・虛擬人物實戰案例 | 老J AI 實驗室',
-      description: '老J AI 實驗室作品集：AI 廣告影片、AI 音樂 MV、虛擬人物打造實戰案例，全部由 AI 工具製作完成。',
+      title: '作品展示：唯夏 VXYA 官網與音樂 MV | 老J AI 實驗室',
+      description: '老J 用 AI 做出來的古風虛擬歌手唯夏 VXYA：官方網站，以及《一念山河》《臥龍吟》《定風波》等觀看數最高的音樂 MV。也接受品牌合作與 MV 委託製作。',
       path: '/works',
-      content: `<h1>作品展示</h1>
-        <p>AI 廣告影片、AI 音樂 MV、虛擬人物打造實戰案例，全部由 AI 工具製作完成。</p>
-        <p>涵蓋類型：品牌廣告、音樂 MV、虛擬歌手與虛擬人物設計。</p>
+      content: `<h1>唯夏 VXYA 官網與音樂 MV</h1>
+        <p>唯夏是老J 用 AI 做出來的古風虛擬歌手，2026/4/29 發第一支影片。</p>
+        <p>官方網站：<a href="https://www.vxyamusic.com/">唯夏 VXYA 官方網站</a></p>
+        <p>音樂 MV：《一念山河》《臥龍吟》《定風波》《破雲槍》《一舞亂長安》《山河令》《梟雄》《無雙》、「唯你莫屬」虛擬演唱會。</p>
         <nav><a href="/">首頁</a> &gt; <a href="/works">作品展示</a></nav>`,
     },
     '/tools': {
