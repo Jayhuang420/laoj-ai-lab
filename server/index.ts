@@ -82,6 +82,11 @@ app.use((_req, res, next) => {
   next();
 });
 
+// ─── API 回應不讓瀏覽器存 ─────────────────────────────────────────────────────
+// 沒標示時，按「上一頁」或還原閒置分頁，瀏覽器會直接用存下來的舊 JSON、不問主機，改過的內容就一直看到舊的。
+// 可以存的路由自己再覆蓋（例如 live-event）。
+app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
 // ─── Session Store (SQLite-backed, survives server restarts) ─────────────────
 const SESSION_TTL = 24 * 60 * 60 * 1000; // 24 hours
 
