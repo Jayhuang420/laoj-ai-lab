@@ -1,82 +1,35 @@
-import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 /**
- * Ebook sales page banner for blog posts.
- * Links to https://ebook.oldjailab.com/
- * Design: black/gold theme matching the AI passive income ebook branding.
+ * 部落格文末的橫幅：AI 歌手經紀人品牌課（Coming Soon）＋現在就能買的自學版電子書。
+ * 整張連到銷售頁 https://ebook.oldjailab.com/
  */
 export default function EbookBanner() {
   return (
     <a
-      href="https://ebook.oldjailab.com/"
+      href="https://ebook.oldjailab.com/?utm_source=oldjailab&utm_medium=blog_banner"
       target="_blank"
       rel="noopener noreferrer"
-      className="group block mt-12 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+      className="group relative isolate mt-12 block overflow-hidden rounded-2xl bg-[#0C0728] text-white"
     >
-      <div className="relative bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 p-6 md:p-8">
-        {/* Decorative gold accent line */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-yellow-600 via-yellow-400 to-yellow-600" />
-
-        <div className="flex flex-col md:flex-row items-center gap-6">
-          {/* Left: Text content */}
-          <div className="flex-1 text-center md:text-left">
-            {/* Badge */}
-            <span className="inline-block text-xs font-bold tracking-wider text-yellow-400 bg-yellow-400/10 border border-yellow-400/30 rounded-full px-3 py-1 mb-3">
-              2026 普通人不露臉
-            </span>
-
-            <h3 className="text-xl md:text-2xl font-black text-white leading-tight mb-1">
-              用 AI 打造
-              <span className="text-yellow-400">你的第一個被動收入</span>
-            </h3>
-            <p className="text-sm text-gray-400 mb-4">
-              完整被動收入攻略 — 從 0 打造被動月收入 2 萬
-            </p>
-
-            {/* Feature tags */}
-            <div className="flex flex-wrap justify-center md:justify-start gap-2 mb-4">
-              <span className="text-xs font-semibold text-yellow-300 border border-yellow-400/40 rounded-full px-3 py-1">
-                自動生成音樂
-              </span>
-              <span className="text-xs font-semibold text-yellow-300 border border-yellow-400/40 rounded-full px-3 py-1">
-                上架 YT 頻道營利
-              </span>
-            </div>
-
-            {/* CTA button */}
-            <span className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-500 to-yellow-400 text-gray-900 font-bold text-sm px-6 py-2.5 rounded-full group-hover:from-yellow-400 group-hover:to-yellow-300 transition-all duration-300 shadow-md shadow-yellow-500/20 animate-pulse">
-              超早鳥優惠價 — 限時搶購中 <ExternalLink className="w-4 h-4" />
-            </span>
-          </div>
-
-          {/* Right: Visual element (decorative icons mimicking the poster) */}
-          <div className="hidden md:flex flex-col items-center justify-center w-48 h-32 relative">
-            {/* Gold play button circle */}
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-yellow-500 to-yellow-600 flex items-center justify-center shadow-lg shadow-yellow-500/30">
-              <svg className="w-10 h-10 text-white ml-1" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M8 5v14l11-7z" />
-              </svg>
-            </div>
-            {/* Decorative sparkles */}
-            <div className="absolute top-2 right-8 w-2 h-2 bg-yellow-400 rounded-full animate-pulse" />
-            <div className="absolute bottom-4 left-4 w-1.5 h-1.5 bg-yellow-300 rounded-full animate-pulse delay-300" />
-            <div className="absolute top-6 left-10 w-1 h-1 bg-yellow-200 rounded-full animate-pulse delay-700" />
-            {/* Rising arrow */}
-            <svg className="absolute -right-2 top-0 w-12 h-12 text-violet-400 opacity-60" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M2 20 L10 10 L14 14 L22 4 M16 4 L22 4 L22 10" />
-            </svg>
-          </div>
-        </div>
-
-        {/* Footer branding */}
-        <div className="mt-4 pt-4 border-t border-gray-800 text-center md:text-left">
-          <span className="text-xs text-gray-500">Written by </span>
-          <span className="text-xs font-semibold text-gray-400">老 J AI 實驗室</span>
-          <span className="text-xs text-gray-600 mx-2">|</span>
-          <span className="text-xs text-gray-500">@chillnightAImusic</span>
-        </div>
-      </div>
+      <img
+        src="/images/events/brand-course-wide.webp"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 -z-10 h-full w-full object-cover object-[100%_10%] opacity-35 md:opacity-100"
+      />
+      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(12,7,40,0.95)_0%,rgba(12,7,40,0.78)_40%,rgba(12,7,40,0)_74%)]" />
+      <span className="block p-6 md:w-[64%] md:p-8">
+        <span className="inline-block rounded-full border border-amber-200/60 px-3.5 py-1 text-xs font-bold tracking-[0.16em] text-amber-200">COMING SOON</span>
+        <strong className="mt-3 block text-xl font-black leading-snug md:text-2xl">AI 歌手經紀人品牌課</strong>
+        <span className="mt-2 block text-sm leading-relaxed text-slate-100">
+          用 AI 做歌、做 MV，讓旗下的虛擬歌手在 YouTube 幫你賺錢。想先動手，自學版電子書 NT$890 現在就能買。
+        </span>
+        <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-200 px-6 py-2.5 text-sm font-bold text-[#23133f] transition-colors group-hover:bg-white">
+          看課程預告與電子書 <ArrowRight className="h-4 w-4" />
+        </span>
+      </span>
     </a>
   );
 }

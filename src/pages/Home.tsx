@@ -143,7 +143,7 @@ export default function Home() {
     streams: content.vxyaWorks?.streams || DEFAULTS.vxyaWorks.streams,
   };
   const students = { ...DEFAULTS.students, ...content.students, items: content.students?.items || DEFAULTS.students.items };
-  const course = { ...DEFAULTS.course, ...content.course, features: content.course?.features || DEFAULTS.course.features };
+  const brandCourse = { ...DEFAULTS.brandCourse, ...content.brandCourse };
   const revenueProof = { ...DEFAULTS.revenueProof, ...content.revenueProof, items: content.revenueProof?.items || DEFAULTS.revenueProof.items };
   const faq = { ...DEFAULTS.faq, ...content.faq, items: content.faq?.items || DEFAULTS.faq.items };
   const howItWorks = { ...DEFAULTS.howItWorks, ...content.howItWorks, steps: content.howItWorks?.steps || DEFAULTS.howItWorks.steps };
@@ -735,37 +735,40 @@ export default function Home() {
       </section>
       )}
 
-      {/* ── Course Offer ──────────────────────────────────────────────────────── */}
-      <section id="course" aria-labelledby="course-title" className="py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
-        <motion.div {...fadeInUp}
-          className="rounded-[2rem] overflow-hidden bg-gradient-to-br from-[#160F33] to-[#6D28D9] text-white relative">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:28px_28px]" />
-          <div className="relative z-10 p-10 md:p-14 flex flex-col lg:flex-row gap-10 lg:gap-14">
-            <div className="flex-1">
-              <p className="text-amber-400 text-xs font-bold tracking-widest uppercase mb-3">{course.label}</p>
-              <h2 id="course-title" className="text-3xl md:text-4xl font-bold tracking-tight mb-4">{course.sectionTitle}</h2>
-              <p className="text-slate-300 leading-relaxed text-sm mb-6 max-w-xl">{course.sectionSubtitle}</p>
-              {course.features.length > 0 && (
-              <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
-                {course.features.map((f: string, i: number) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-slate-200">
-                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" /> {f}
-                  </li>
-                ))}
-              </ul>
-              )}
-            </div>
-            <div className="lg:w-72 shrink-0 flex flex-col justify-center">
-              <div className="rounded-3xl bg-white/10 border border-white/15 backdrop-blur-sm p-7 text-center">
-                <div className="text-xs font-medium text-amber-300 mb-1">{course.priceLabel}</div>
-                <div className="text-4xl font-extrabold tracking-tight mb-1">{course.price}</div>
-                <div className="text-sm text-slate-400 line-through mb-5">{course.priceOriginal}</div>
-                <a href={course.url} target="_blank" rel="noopener noreferrer"
-                  className="block w-full bg-amber-400 text-slate-900 font-bold py-4 rounded-full hover:bg-amber-300 transition-all shadow-lg shadow-amber-500/20">
-                  {course.ctaText}
+      {/* ── 品牌課預告（Coming Soon）────────────────────────────────────────────── */}
+      <section id="course" aria-labelledby="course-title" className="scroll-mt-24 py-14 px-6 max-w-6xl mx-auto border-t border-gray-100">
+        <motion.div {...fadeInUp} className="relative isolate overflow-hidden rounded-[2rem] bg-[#0C0728] text-white">
+          {(brandCourse.cover || brandCourse.coverMobile) && (
+            <picture aria-hidden="true" className="block lg:absolute lg:inset-0">
+              {brandCourse.cover && <source media="(min-width: 1024px)" srcSet={brandCourse.cover} />}
+              <img src={brandCourse.coverMobile || brandCourse.cover} alt="" loading="lazy" decoding="async"
+                className="block w-full aspect-[5/4] object-cover object-[center_15%] lg:h-full lg:aspect-auto lg:object-[100%_0]" />
+            </picture>
+          )}
+          <span aria-hidden="true" className="lg:hidden absolute inset-x-0 top-0 aspect-[5/4] bg-gradient-to-t from-[#0C0728] via-[#0C0728]/20 to-transparent" />
+          <span aria-hidden="true" className="hidden lg:block absolute inset-0 bg-[linear-gradient(90deg,rgba(12,7,40,0.82)_0%,rgba(12,7,40,0.5)_34%,rgba(12,7,40,0)_56%)]" />
+          <div className="relative z-10 -mt-14 px-7 pb-9 sm:px-10 lg:mt-0 lg:w-[52%] lg:min-h-[450px] lg:p-14 flex flex-col justify-center items-start">
+            {brandCourse.label && (
+              <span className="inline-block rounded-full border border-amber-200/60 bg-[#0C0728]/60 px-4 py-1.5 text-xs font-bold tracking-[0.18em] text-amber-200">{brandCourse.label}</span>
+            )}
+            <h2 id="course-title" className="mt-5 text-3xl md:text-[2.6rem] font-black tracking-tight leading-tight">{brandCourse.sectionTitle}</h2>
+            <p className="mt-4 text-slate-100 leading-relaxed max-w-md">{brandCourse.sectionSubtitle}</p>
+            {brandCourse.statusText && <p className="mt-3 text-sm text-violet-200/90 leading-relaxed max-w-md">{brandCourse.statusText}</p>}
+            <div className="mt-7 flex w-full flex-col sm:flex-row sm:flex-wrap gap-3">
+              {brandCourse.buttonText && brandCourse.url && (
+                <a href={brandCourse.url} {...(/^https?:/.test(brandCourse.url) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  onClick={() => trackEvent('select_promotion', { promotion_name: brandCourse.sectionTitle, creative_name: 'home_brand_course', creative_slot: 'primary' })}
+                  className="inline-flex justify-center rounded-full bg-amber-200 px-8 py-4 font-bold text-[#23133f] hover:bg-white transition-colors">
+                  {brandCourse.buttonText}
                 </a>
-                <p className="text-[11px] text-slate-400 mt-3 leading-relaxed">{course.priceNote}</p>
-              </div>
+              )}
+              {brandCourse.secondaryText && brandCourse.secondaryUrl && (
+                <a href={brandCourse.secondaryUrl} {...(/^https?:/.test(brandCourse.secondaryUrl) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  onClick={() => trackEvent('select_promotion', { promotion_name: brandCourse.sectionTitle, creative_name: 'home_brand_course', creative_slot: 'secondary' })}
+                  className="inline-flex justify-center rounded-full border-2 border-white/50 bg-[#0C0728]/40 px-7 py-3.5 text-center font-bold text-white hover:border-white hover:bg-white/10 transition-colors">
+                  {brandCourse.secondaryText}
+                </a>
+              )}
             </div>
           </div>
         </motion.div>

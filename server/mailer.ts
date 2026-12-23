@@ -48,7 +48,7 @@ const step = (letter: string, title: string, body: string) =>
 function ebookHtml(email: string, name?: string): string {
   const appUrl = process.env.APP_URL || 'https://www.oldjailab.com';
   const pdfUrl = process.env.GUIDE_PDF_URL || 'https://drive.google.com/file/d/1D2yNb2tlZOjcF3WkVcoICGLi5ALom11l/view?usp=sharing';
-  const courseUrl = 'https://ebook.oldjailab.com/';
+  const selfUrl = 'https://ebook.oldjailab.com/?utm_source=oldjailab&utm_medium=guide_email#self';
   const unsub = unsubUrl(email);
   const greetName = (name && name.trim()) ? name.trim() : '';
   return `<!DOCTYPE html>
@@ -71,9 +71,10 @@ function ebookHtml(email: string, name?: string): string {
           <div style="font-size:14px;color:#374151;line-height:2;">✓ 不露臉 AI 音樂頻道的完整變現路徑圖<br/>✓ Suno 出歌、選題與封面 / MV 視覺製作重點<br/>✓ 30 天從 0 到開通 YouTube 營利的行動清單</div>
         </td></tr></table>
         <table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eee;margin-top:26px;"><tr><td style="padding-top:24px;text-align:center;">
-          <div style="font-size:13px;color:#9ca3af;margin-bottom:6px;">想直接照做、少走彎路？</div>
-          <div style="font-size:17px;font-weight:700;color:#1a1a1a;margin-bottom:14px;">完整課程：用 AI 打造你的第一個音樂頻道被動收入</div>
-          <a href="${courseUrl}" style="display:inline-block;border:1.5px solid #6D28D9;color:#6D28D9;font-weight:700;font-size:14px;text-decoration:none;padding:11px 28px;border-radius:100px;">看課程完整內容 &rarr;</a>
+          <div style="font-size:13px;color:#9ca3af;margin-bottom:6px;">看完想直接照著做？</div>
+          <div style="font-size:17px;font-weight:700;color:#1a1a1a;margin-bottom:14px;">自學版電子書 NT$890：8 章，照著截圖一步一步做</div>
+          <a href="${selfUrl}" style="display:inline-block;border:1.5px solid #6D28D9;color:#6D28D9;font-weight:700;font-size:14px;text-decoration:none;padding:11px 28px;border-radius:100px;">看自學版內容 &rarr;</a>
+          <div style="font-size:13px;color:#6b7280;line-height:1.8;margin-top:18px;">「AI 歌手經紀人品牌課」正在準備，開課會寄信通知你。</div>
         </td></tr></table>
       </td></tr>
       <tr><td style="background:#0E0A1F;padding:22px 40px;text-align:center;">

@@ -103,7 +103,7 @@ export default function About() {
         <motion.div {...fadeInUp} className="flex flex-wrap justify-center gap-3">
           <a href="https://ebook.oldjailab.com/" target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center gap-2 bg-slate-900 text-white px-7 py-3.5 rounded-full font-medium hover:bg-[#6D28D9] hover:-translate-y-0.5 transition-all duration-300">
-            了解線上課程 <ArrowRight className="w-4 h-4" />
+            看品牌課與電子書 <ArrowRight className="w-4 h-4" />
           </a>
           <Link to="/"
             className="inline-flex items-center gap-2 border border-slate-200 text-slate-900 px-7 py-3.5 rounded-full font-medium hover:bg-slate-50 hover:-translate-y-0.5 transition-all duration-300">
@@ -161,7 +161,7 @@ export default function About() {
         <p className="text-gray-500 mb-8 max-w-md mx-auto">看我怎麼做、跟著學，從 0 衝刺你的第一個開通營利的 AI 音樂頻道。</p>
         <a href="https://ebook.oldjailab.com/" target="_blank" rel="noopener noreferrer"
           className="inline-flex items-center gap-2 bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white px-8 py-4 rounded-full font-semibold shadow-lg shadow-fuchsia-500/25 hover:-translate-y-0.5 hover:shadow-xl transition-all duration-300">
-          了解線上課程 <ArrowRight className="w-4 h-4" />
+          看品牌課與電子書 <ArrowRight className="w-4 h-4" />
         </a>
       </motion.section>
     </article>

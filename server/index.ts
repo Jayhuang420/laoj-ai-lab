@@ -951,14 +951,14 @@ app.get('/ebook-banner', (_req, res) => {
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>用 AI 打造你的第一個被動收入</title>
+<title>AI 歌手經紀人品牌課 Coming Soon</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
   html,body{background:transparent;font-family:'Helvetica Neue',Arial,'PingFang TC','Microsoft JhengHei',sans-serif;}
   a{text-decoration:none;color:inherit;}
   .banner{display:block;margin:0;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25);transition:all .3s cubic-bezier(.16,1,.3,1);}
   .banner:hover{transform:translateY(-4px);box-shadow:0 20px 50px rgba(0,0,0,.35);}
-  .wrap{position:relative;background:linear-gradient(135deg,#030712 0%,#111827 50%,#030712 100%);padding:24px 28px;}
+  .wrap{position:relative;background:linear-gradient(120deg,#0B0624 0%,#2A1466 100%);padding:24px 28px;}
   .accent{position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#ca8a04,#facc15,#ca8a04);}
   .row{display:flex;align-items:center;gap:24px;}
   .content{flex:1;min-width:0;}
@@ -996,20 +996,20 @@ app.get('/ebook-banner', (_req, res) => {
 </style>
 </head>
 <body>
-<a class="banner" href="https://ebook.oldjailab.com/" target="_blank" rel="noopener noreferrer">
+<a class="banner" href="https://ebook.oldjailab.com/?utm_source=oldjailab&utm_medium=embed_banner" target="_blank" rel="noopener noreferrer">
   <div class="wrap">
     <div class="accent"></div>
     <div class="row">
       <div class="content">
-        <span class="badge">2026 普通人不露臉</span>
-        <h3>用 AI 打造<span class="gold">你的第一個被動收入</span></h3>
-        <p class="sub">完整被動收入攻略 — 從 0 打造被動月收入 2 萬</p>
+        <span class="badge">COMING SOON</span>
+        <h3>AI 歌手經紀人<span class="gold">品牌課</span></h3>
+        <p class="sub">用 AI 做歌、做 MV，讓旗下的虛擬歌手在 YouTube 幫你賺錢</p>
         <div class="tags">
-          <span class="tag">自動生成音樂</span>
-          <span class="tag">上架 YT 頻道營利</span>
+          <span class="tag">自學版電子書 NT$890</span>
+          <span class="tag">現在就能買</span>
         </div>
         <span class="cta">
-          超早鳥優惠價 — 限時搶購中
+          看課程預告與電子書
           <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
         </span>
       </div>
