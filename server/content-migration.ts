@@ -96,6 +96,12 @@ const SECTION_UPDATES: { page: string; section: string; when: (c: any) => boolea
         .sort((a: any, b: any) => parseFloat(b.views) - parseFloat(a.views)),
     }),
   },
+  // 2026-12-24：熱門影片改成所有破 20 萬觀看的作品、熱門 MV 改成最新的 10 支（舊清單最新只到 7 月）
+  {
+    page: 'home', section: 'vxyaWorks',
+    when: c => c.hotVideos.map((v: any) => videoId(v.id)).join() === 'zI_IaCD-j34,P3rn0scCon0,9ccXL3ufTvI,z6RX6rfhJ_I,O_Nki1ARJAw',
+    next: c => ({ ...c, videosTag: HOME.vxyaWorks.videosTag, hotVideos: HOME.vxyaWorks.hotVideos, hotMVs: HOME.vxyaWorks.hotMVs }),
+  },
   // 2026-12-23：作品展示頁改成唯夏官網和 MV（原本 4 支都還在新清單裡）
   {
     page: 'works', section: 'mvs',

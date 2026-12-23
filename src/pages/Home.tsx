@@ -56,16 +56,19 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   TrendingUp: <TrendingUp className="w-7 h-7" />,
 };
 
-/* ── Hero MV 輪播素材（唯夏 VXYA 原創 MV 靜音精華段，檔案在 public/videos/hero/）
-   holdMs = 該支停留毫秒數（含 1s 淡出），未設定則用預設 8 秒 ── */
-const HERO_VIDEOS: { src: string; title: string; holdMs?: number }[] = [
-  { src: '/videos/hero/yiwuluanchangan.mp4', title: '《一舞亂長安》LIVE', holdMs: 29000 },
-  { src: '/videos/hero/sanshishu2.mp4', title: '《三世書前世今生》' },
-  { src: '/videos/hero/fushengmeng.mp4', title: '《浮生夢》' },
-  { src: '/videos/hero/wushuang.mp4', title: '《無雙》' },
-  { src: '/videos/hero/sanshishu3.mp4', title: '《三世書前世今生》' },
+/* ── Hero 影片輪播素材（靜音精華段，檔案在 public/videos/hero/）
+   label = 右下角「正在播放」的作品名稱；holdMs = 停留毫秒數，未設定則用 HERO_HOLD_MS。
+   片長要比停留時間多 1.1 秒以上（交叉淡切時還在播）；換片請用新檔名，瀏覽器會快取舊檔 ── */
+const HERO_HOLD_MS = 10000;
+const HERO_VIDEOS: { src: string; label: string; holdMs?: number }[] = [
+  { src: '/videos/hero/xiaoxiong-live.mp4', label: '唯夏 VXYA《梟雄》演唱會版', holdMs: 14600 },
+  { src: '/videos/hero/fatian.mp4', label: 'AI 動畫短片《法天象地》' },
+  { src: '/videos/hero/huangfen.mp4', label: 'AI 短片《凰焚九霄》' },
+  { src: '/videos/hero/corn-league.mp4', label: 'AI 動畫短片《玉米聯盟》' },
+  { src: '/videos/hero/peini-mv.mp4', label: '唯夏 VXYA《陪你再出發》MV' },
+  { src: '/videos/hero/peini-live.mp4', label: '唯夏 VXYA《陪你再出發》演唱會版' },
 ];
-const HERO_POSTER = '/videos/hero/hero-poster.jpg';
+const HERO_POSTER = '/videos/hero/xiaoxiong-live-poster.jpg';
 
 /* ── Animated Counter ───────────────────────────────────────────────────────── */
 function Counter({ to, suffix = '' }: { to: number; suffix?: string }) {
@@ -151,11 +154,11 @@ export default function Home() {
   const guarantee = { ...DEFAULTS.guarantee, ...content.guarantee, items: content.guarantee?.items || DEFAULTS.guarantee.items };
   const stickyBar = { ...DEFAULTS.stickyBar, ...content.stickyBar };
 
-  /* Hero MV 輪播：每支停留 holdMs（預設 8 秒）後交叉淡切到下一支；
+  /* Hero 影片輪播：每支停留 holdMs（預設 10 秒）後交叉淡切到下一支；
      使用者偏好減少動態時停用自動播放 */
   useEffect(() => {
     if (reducedMotion) return;
-    const holdMs = HERO_VIDEOS[activeMv].holdMs ?? 8000;
+    const holdMs = HERO_VIDEOS[activeMv].holdMs ?? HERO_HOLD_MS;
     const id = setTimeout(() => setActiveMv(i => (i + 1) % HERO_VIDEOS.length), holdMs);
     return () => clearTimeout(id);
   }, [activeMv, reducedMotion]);
@@ -273,7 +276,7 @@ export default function Home() {
         jsonLd={homeJsonLd}
       />
 
-      {/* ── Hero ─ MV Cinema（唯夏原創 MV 靜音輪播為背景，uninn 式全幅影片牆）──── */}
+      {/* ── Hero ─ MV Cinema（MV、演唱會、AI 短片靜音輪播為背景，uninn 式全幅影片牆）──── */}
       <section
         aria-label="品牌主視覺"
         className="relative min-h-[88vh] lg:min-h-[94vh] flex flex-col justify-center pt-28 pb-24 lg:pt-32 px-6 overflow-hidden bg-[#0E0A1F] text-white"
@@ -356,11 +359,11 @@ export default function Home() {
           </div>
         </div>
 
-        {/* 正在播放的 MV 名稱（桌機顯示，連到作品區） */}
+        {/* 正在播放的作品名稱（桌機顯示，連到作品區） */}
         <a href="#works"
           className="absolute bottom-7 right-6 md:right-10 z-10 hidden sm:flex items-center gap-2 text-[11px] md:text-xs text-white/60 hover:text-white/90 font-medium tracking-wider transition-colors">
           <span className="inline-block w-1.5 h-1.5 rounded-full bg-fuchsia-400 animate-pulse" />
-          正在播放｜唯夏 VXYA 原創 MV {HERO_VIDEOS[activeMv].title}
+          正在播放｜{HERO_VIDEOS[activeMv].label}
         </a>
 
         {/* Equalizer motif */}
