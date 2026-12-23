@@ -5,7 +5,6 @@ import { ArrowRight, Youtube, ShoppingBag, Mail, CheckCircle2, Play,
          Clock, Folder, Eye, ChevronDown, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useInView, animate } from 'motion/react';
-import { useToast } from '../context/ToastContext';
 import SEO from '../components/SEO';
 import EbookBanner from '../components/EbookBanner';
 import EventBanner from '../components/EventBanner';
@@ -86,10 +85,6 @@ function Counter({ to, suffix = '' }: { to: number; suffix?: string }) {
 
 /* ── Main ───────────────────────────────────────────────────────────────────── */
 export default function Home() {
-  const { showToast } = useToast();
-  const [email, setEmail] = useState('');
-  const [leadName, setLeadName] = useState('');
-  const [submitting, setSubmitting] = useState(false);
   const [activeMv, setActiveMv] = useState(0);
   const heroVideoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const reducedMotion = useRef(
@@ -178,29 +173,6 @@ export default function Home() {
     }, 1100);
     return () => clearTimeout(t);
   }, [activeMv, reducedMotion]);
-
-  /* Email subscribe */
-  const handleSubscribe = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!leadName.trim()) { showToast('請填寫你的稱呼。', 'error'); return; }
-    if (!email.trim()) { showToast('請填寫你的 Email。', 'error'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { showToast('Email 格式不正確，請再確認。', 'error'); return; }
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name: leadName, source: '2026變現指南' }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        trackEvent('generate_lead', { form_name: 'free_guide', lead_source: '2026變現指南' });
-        showToast(data.message, 'success'); setEmail(''); setLeadName('');
-      }
-      else showToast(data.error, 'error');
-    } catch { showToast('網路錯誤，請稍後再試。', 'error'); }
-    finally { setSubmitting(false); }
-  };
 
   const fadeInUp = {
     initial: { opacity: 0, y: 24 },
@@ -812,7 +784,7 @@ export default function Home() {
       {/* 電子書 Banner「用 AI 打造你的第一個被動收入」已移除 */}
 
       {/* ── Lead Magnet ───────────────────────────────────────────────────────── */}
-      <section id="lead-magnet" aria-label="免費下載 AI 變現全景地圖" className="scroll-mt-24 py-6 px-6 max-w-6xl mx-auto">
+      <section id="lead-magnet" aria-label="免費領取不露臉 AI 音樂頻道變現指南" className="scroll-mt-24 py-6 px-6 max-w-6xl mx-auto">
         <motion.div {...fadeInUp}
           className="bg-gradient-to-br from-slate-900 to-[#6D28D9] rounded-[2rem] p-10 md:p-14 flex flex-col md:flex-row items-center justify-between gap-10 relative overflow-hidden">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px]" />
@@ -829,36 +801,10 @@ export default function Home() {
               ))}
             </ul>
             )}
-            <form onSubmit={handleSubscribe} aria-label="領取免費指南" className="space-y-3">
-              <input
-                type="text"
-                value={leadName}
-                onChange={e => setLeadName(e.target.value)}
-                placeholder="你的稱呼（必填）"
-                aria-label="你的稱呼"
-                required
-                autoComplete="name"
-                className="w-full bg-white/10 border border-white/20 text-white placeholder-slate-400 rounded-full px-6 py-4 focus:outline-none focus:border-white/60 focus:bg-white/15 transition-all text-sm"
-              />
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="你的 Email（必填，立即收到 PDF）"
-                aria-label="Email"
-                required
-                autoComplete="email"
-                className="w-full bg-white/10 border border-white/20 text-white placeholder-slate-400 rounded-full px-6 py-4 focus:outline-none focus:border-white/60 focus:bg-white/15 transition-all text-sm"
-              />
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full bg-amber-400 text-slate-900 px-8 py-4 rounded-full font-bold hover:bg-amber-300 transition-all text-sm disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-amber-500/20"
-              >
-                {submitting ? '發送中…' : leadMagnet.buttonText}
-              </button>
-              <p className="text-xs text-slate-400 text-center">稱呼與 Email 為必填，送出後立即將 PDF 寄到你的信箱</p>
-            </form>
+            <FreeGuideLink slot="home_lead_magnet" className="group w-full bg-amber-400 text-slate-900 px-8 py-4 rounded-full font-bold hover:bg-amber-300 transition-all text-base shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
+              {leadMagnet.buttonText} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </FreeGuideLink>
+            <p className="text-xs text-slate-400 text-center mt-3">會開啟 Portaly 的免費領取頁，填完資料就能下載 PDF</p>
             <p className="text-xs text-slate-500 mt-4 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" /> {leadMagnet.privacyText}
             </p>
